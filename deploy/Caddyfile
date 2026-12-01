@@ -12,7 +12,8 @@
   encode zstd gzip
   @https protocol https
   header @https >Strict-Transport-Security "max-age=31536000"
-  handle /api/* {
+  @backend path /api/* /google4c237e8b3c5aff6f.html
+  handle @backend {
     reverse_proxy backend:3000 {
       # This deployment has one edge proxy. Ignore client-supplied forwarding chains.
       header_up X-Forwarded-For {remote_host}

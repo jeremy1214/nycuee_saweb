@@ -24,6 +24,7 @@ RUN npm ci
 RUN npm run db:generate
 COPY backend/tsconfig.json ./
 COPY backend/src ./src
+COPY backend/public ./public
 COPY shared /app/shared
 COPY frontend/src/content/home ./site-content/home
 COPY frontend/src/content/resources ./site-content/resources

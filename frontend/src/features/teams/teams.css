@@ -24,14 +24,90 @@
 .teams-directory-heading .section-heading { margin: 0; }
 .teams-directory-note { padding-bottom: 3px; color: var(--muted); font-size: .74rem; line-height: 1.7; }
 .teams-link-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 24px; }
-.teams-link-card { display: flex; min-height: 86px; align-items: center; gap: 22px; padding: 22px 24px; border: 1px solid var(--line); border-top: 3px solid var(--blue); border-radius: 3px; background: #fff; transition: background .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
-.teams-link-number { color: #7799c8; font-size: .71rem; letter-spacing: .08em; }
-.teams-link-name { color: var(--navy); font-size: 1rem; font-weight: 600; letter-spacing: .08em; }
-.teams-link-arrow { margin-left: auto; color: var(--blue); font-size: 1.2rem; transition: transform .2s ease; }
-.teams-link-card:is(:hover, :focus-visible) { transform: translateY(-3px); border-color: var(--blue); background: var(--blue); box-shadow: 0 8px 18px rgb(16 44 67 / 8%); }
-.teams-link-card:is(:hover, :focus-visible) .teams-link-name, .teams-link-card:is(:hover, :focus-visible) .teams-link-arrow { color: #fff; }
-.teams-link-card:is(:hover, :focus-visible) .teams-link-number { color: var(--blue-light); }
-.teams-link-card:is(:hover, :focus-visible) .teams-link-arrow { transform: translate(2px, -2px); }
+.teams-link-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 86px;
+  align-items: center;
+  gap: 22px;
+  overflow: hidden;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--blue);
+  border-radius: 3px;
+  background: #fff;
+  transition: border-color .2s ease, box-shadow .22s ease, transform .22s cubic-bezier(.2, .7, .3, 1);
+}
+.teams-link-card::after {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent, rgb(191 219 254 / 75%), transparent) top / 100% 1px no-repeat,
+    linear-gradient(120deg, var(--navy-tab), var(--blue-dark) 75%);
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+.teams-link-number { color: #7799c8; font-size: .71rem; letter-spacing: .08em; transition: color .2s ease; }
+.teams-link-name { color: var(--navy); font-size: 1rem; font-weight: 600; letter-spacing: .08em; transition: color .2s ease; }
+.teams-link-arrow {
+  position: relative;
+  isolation: isolate;
+  margin-left: auto;
+  color: var(--blue);
+  font-size: 1.2rem;
+  transition: color .2s ease, transform .22s ease;
+}
+.teams-link-arrow::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: 1.65em;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgb(255 255 255 / 38%);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 10%);
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+.teams-link-card:is(:hover, :focus-visible, :active) {
+  border-color: var(--blue);
+  box-shadow: 0 10px 24px rgb(30 58 138 / 18%), 0 3px 7px rgb(16 44 67 / 10%);
+}
+.teams-link-card:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.teams-link-card:is(:hover, :focus-visible, :active)::after,
+.teams-link-card:is(:hover, :focus-visible, :active) .teams-link-arrow::before { opacity: 1; }
+.teams-link-card:is(:hover, :focus-visible, :active) .teams-link-name,
+.teams-link-card:is(:hover, :focus-visible, :active) .teams-link-arrow { color: #fff; }
+.teams-link-card:is(:hover, :focus-visible, :active) .teams-link-number { color: var(--blue-light); }
+.teams-link-card:active { box-shadow: 0 2px 6px rgb(16 44 67 / 18%); transition-duration: .1s; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .teams-link-card:is(:hover, :focus-visible) { transform: translateY(-3px); }
+  .teams-link-card:is(:hover, :focus-visible) .teams-link-arrow { transform: translate(2px, -2px); }
+  .teams-link-card:active { transform: translateY(1px); }
+
+  .teams-link-card:is(:hover, :focus-visible)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(112deg, transparent 28%, rgb(255 255 255 / 26%) 50%, transparent 72%);
+    animation: teams-link-glare .65s ease-out both;
+  }
+}
+
+@keyframes teams-link-glare {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
 
 /* Team details use the same shared header, typography, panels and footer. */
 .teams-detail-page { padding: 30px 0 64px; }

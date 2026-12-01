@@ -5,6 +5,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import express from 'express';
+import { resolve } from 'node:path';
 import { AuthController, AuthService, AdminGuard, SessionGuard } from './auth';
 import { Database } from './database';
 import { HealthController } from './health';
@@ -40,6 +41,10 @@ export async function createApp() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
   app.set('trust proxy', process.env.TRUST_PROXY === 'true' ? 1 : false);
   app.use(helmet({ strictTransportSecurity: false }));
+  const googleVerificationFile = 'google4c237e8b3c5aff6f.html';
+  app.getHttpAdapter().get(`/${googleVerificationFile}`, (_req: express.Request, res: express.Response) => {
+    res.sendFile(resolve(process.cwd(), 'public', googleVerificationFile));
+  });
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
   app.use('/api', (_req: express.Request, res: express.Response, next: express.NextFunction) => {

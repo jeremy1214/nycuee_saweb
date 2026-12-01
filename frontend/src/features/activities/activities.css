@@ -102,201 +102,257 @@
 
 .activity-category-cloud {
   position: relative;
+  display: grid;
   min-height: 390px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr));
+  place-items: center;
+  gap: 16px;
+  padding: 28px;
+  overflow: hidden;
   isolation: isolate;
   background:
-    radial-gradient(ellipse at 45% 46%, rgb(163 196 245 / 25%), transparent 65%),
-    linear-gradient(rgb(255 255 255 / 70%), rgb(255 255 255 / 70%)),
-    repeating-linear-gradient(0deg, transparent 0 26px, rgb(16 44 67 / 4%) 27px),
-    repeating-linear-gradient(90deg, transparent 0 26px, rgb(16 44 67 / 4%) 27px);
+    radial-gradient(circle at 14% 66%, #89a8dd 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 84% 25%, #77a4ec 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 92% 43%, #cbaa67 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 74% 87%, #96b7ef 0 2.5px, transparent 3.5px),
+    repeating-linear-gradient(0deg, transparent 0 31px, rgb(49 91 151 / 6%) 31px 32px),
+    repeating-linear-gradient(90deg, transparent 0 31px, rgb(49 91 151 / 6%) 31px 32px),
+    radial-gradient(ellipse at 52% 44%, #d7e6ff, transparent 71%),
+    linear-gradient(135deg, #f9fbff 5%, #edf4ff 58%, #f4fbfc);
+}
+
+.activity-category-cloud--constellation {
+  display: block;
+  min-height: clamp(390px, 39vw, 468px);
+  padding: 0;
+  container-type: inline-size;
+}
+
+.activity-category-cloud::before,
+.activity-category-cloud::after {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+  content: "";
 }
 
 .activity-category-cloud::before {
-  position: absolute;
-  z-index: -1;
-  top: 60px;
-  left: 24px;
-  width: 360px;
-  height: 260px;
-  border: 1px solid rgb(37 99 235 / 12%);
-  border-radius: 50%;
-  box-shadow: 0 0 0 22px rgb(37 99 235 / 3%), 0 0 0 56px rgb(37 99 235 / 2%);
-  transform: rotate(-28deg);
-  pointer-events: none;
-  content: "";
+  inset: 17% 8%;
+  border: 1px solid rgb(68 121 218 / 30%);
+  box-shadow:
+    inset 0 0 32px rgb(255 255 255 / 80%),
+    0 0 0 18px rgb(89 143 226 / 6%),
+    0 0 0 42px rgb(89 143 226 / 4%);
+  transform: rotate(-25deg);
 }
 
 .activity-category-cloud::after {
-  position: absolute;
-  top: 80px;
-  left: 345px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #7eabec;
-  box-shadow: -318px 168px 0 -1px #a2bfe9, -21px 252px 0 1px #b8cfef, 28px 57px 0 -1px #d6bb7a;
-  pointer-events: none;
-  content: "";
+  inset: 24% 7%;
+  border: 1px dashed rgb(68 121 218 / 25%);
+  transform: rotate(22deg);
 }
 
 .activity-category-bubble {
-  --bubble-light: #f4f8ff;
-  --bubble-base: #cfe1fb;
-  --bubble-shade: #7d9fcf;
-  --bubble-glow: rgb(76 133 224 / 24%);
-  --float-distance: -7px;
-  position: absolute;
+  --bubble-light: #f3f8ff;
+  --bubble-base: #c5dbfd;
+  --bubble-shade: #7493bf;
+  --bubble-glow: rgb(76 133 224 / 26%);
+  --float-distance: -6px;
+  position: relative;
   z-index: 1;
   display: flex;
+  width: min(100%, 150px);
   aspect-ratio: 1;
   align-items: center;
   justify-content: center;
   flex-direction: column;
   gap: 5px;
-  border: 1px solid rgb(255 255 255 / 65%);
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 82%);
   border-radius: 50%;
   background:
-    radial-gradient(circle at 30% 24%, rgb(255 255 255 / 78%), transparent 36%),
-    radial-gradient(circle at 34% 28%, var(--bubble-light) 0, var(--bubble-base) 48%, var(--bubble-shade) 100%);
+    radial-gradient(ellipse at 29% 20%, rgb(255 255 255 / 85%), transparent 34%),
+    radial-gradient(ellipse at 77% 86%, var(--bubble-glow), transparent 48%),
+    radial-gradient(circle at 37% 30%, var(--bubble-light), var(--bubble-base) 51%, var(--bubble-shade) 88%);
   color: var(--navy);
   box-shadow:
-    inset 3px 5px 9px rgb(255 255 255 / 65%),
-    inset -8px -12px 20px rgb(16 44 67 / 15%),
-    3px 8px 12px rgb(16 44 67 / 9%),
-    10px 22px 28px -9px rgb(16 44 67 / 24%);
-  text-shadow: 0 1px 1px rgb(255 255 255 / 65%);
+    inset 2px 3px 9px rgb(255 255 255 / 65%),
+    inset -6px -10px 24px rgb(16 44 67 / 19%),
+    2px 6px 10px rgb(16 44 67 / 10%),
+    10px 24px 30px -13px rgb(16 44 67 / 32%);
+  text-align: center;
+  text-shadow: 0 1px 1px rgb(255 255 255 / 70%);
   animation: activity-bubble-float 6s ease-in-out infinite;
-  transition: transform .35s ease, box-shadow .35s ease;
+  transition: transform .32s ease, box-shadow .32s ease;
+}
+
+.activity-category-cloud--constellation .activity-category-bubble {
+  --cloud-unit: min(1cqw, 5.2px);
+  position: absolute;
+  top: calc(50% + var(--bubble-y) * var(--cloud-unit));
+  left: calc(50% + var(--bubble-x) * var(--cloud-unit));
+  width: calc(var(--bubble-size) * var(--cloud-unit));
 }
 
 .activity-category-bubble::before {
   position: absolute;
-  top: 9%;
-  left: 15%;
+  top: 10%;
+  left: 12%;
   width: 46%;
-  height: 26%;
-  border-top: 2px solid rgb(255 255 255 / 80%);
+  height: 25%;
+  border-top: 1px solid rgb(255 255 255 / 88%);
   border-radius: 50%;
-  background: linear-gradient(180deg, rgb(255 255 255 / 28%), transparent);
-  transform: rotate(-32deg);
+  background: linear-gradient(180deg, rgb(255 255 255 / 44%), transparent);
+  transform: rotate(-34deg);
   pointer-events: none;
   content: "";
 }
 
 .activity-category-bubble::after {
   position: absolute;
-  inset: -7px;
-  border: 1px solid rgb(96 153 235 / 48%);
+  inset: -5px;
+  border: 1px solid rgb(96 153 235 / 56%);
   border-radius: inherit;
-  box-shadow: 0 0 22px var(--bubble-glow);
+  box-shadow: 0 0 20px var(--bubble-glow);
   opacity: 0;
   transform: scale(.94);
-  transition: opacity .35s ease, transform .35s ease;
+  transition: opacity .32s ease, transform .32s ease;
   pointer-events: none;
   content: "";
 }
 
-.activity-category-bubble span {
+.activity-category-glare {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.activity-category-glare::before {
+  position: absolute;
+  inset: -32% auto -32% 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 38%) 52%, transparent);
+  opacity: 0;
+  content: "";
+}
+
+.activity-category-label,
+.activity-category-bubble small {
   position: relative;
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: .08em;
+  max-width: 90%;
+  overflow-wrap: anywhere;
+}
+
+.activity-category-label {
+  font-size: clamp(.8rem, 2.1vw, 1.15rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: .06em;
 }
 
 .activity-category-bubble small {
-  position: relative;
-  opacity: .78;
-  font: .56rem/1.2 monospace;
+  opacity: .9;
+  font: .62rem/1.2 monospace;
   letter-spacing: .12em;
 }
 
-.activity-category-bubble:hover,
-.activity-category-bubble:focus-visible {
-  z-index: 8;
-  transform: translateY(-8px) scale(1.06);
-  animation-play-state: paused;
-  box-shadow:
-    inset 3px 5px 9px rgb(255 255 255 / 70%),
-    inset -8px -12px 20px rgb(16 44 67 / 15%),
-    4px 12px 18px rgb(16 44 67 / 10%),
-    14px 30px 34px -9px rgb(16 44 67 / 28%);
+.activity-category-bubble[aria-pressed="true"] {
+  z-index: 7;
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
 }
 
-.activity-category-bubble:hover::after,
-.activity-category-bubble:focus-visible::after,
-.activity-category-bubble[aria-pressed="true"]::after {
+.activity-category-bubble:is(:hover, :focus-visible) {
+  z-index: 8;
+  transform: translateY(-5px) scale(1.035);
+  animation-play-state: paused;
+  box-shadow:
+    inset 2px 3px 9px rgb(255 255 255 / 72%),
+    inset -6px -10px 24px rgb(16 44 67 / 19%),
+    4px 12px 18px rgb(16 44 67 / 12%),
+    14px 29px 34px -12px var(--bubble-glow);
+}
+
+.activity-category-bubble:is(:hover, :focus-visible, [aria-pressed="true"])::after {
   opacity: 1;
   transform: scale(1);
 }
 
 .activity-category-bubble:focus-visible {
-  outline: 3px solid var(--blue-dark);
-  outline-offset: 10px;
+  outline: 2px solid var(--blue-dark);
+  outline-offset: 7px;
 }
 
 .activity-category-bubble:active {
-  transform: translateY(-2px) scale(.98);
+  transform: translateY(-1px) scale(.98);
 }
 
-.activity-category-bubble[aria-pressed="true"] {
-  z-index: 7;
-  outline: 4px solid rgb(37 99 235 / 20%);
-  outline-offset: 4px;
+.activity-category-bubble:focus-visible .activity-category-glare::before {
+  animation: activity-bubble-glare .72s ease-out both;
+}
+
+@media (hover: hover) {
+  .activity-category-bubble:hover .activity-category-glare::before {
+    animation: activity-bubble-glare .72s ease-out both;
+  }
 }
 
 .activity-category-bubble-1 {
-  top: 46px;
-  left: 44px;
-  width: 142px;
+  --bubble-x: -43;
+  --bubble-y: -36;
+  --bubble-size: 34;
   animation-delay: -1.2s;
 }
 
 .activity-category-bubble-2 {
-  --bubble-light: #f4faff;
-  --bubble-base: #d9e6f0;
-  --bubble-shade: #91afc6;
-  --bubble-glow: rgb(117 162 199 / 28%);
-  top: 23px;
-  left: 174px;
-  width: 125px;
+  --bubble-x: -12;
+  --bubble-y: -41;
+  --bubble-size: 30;
+  --bubble-light: #f4fcff;
+  --bubble-base: #cfe5ed;
+  --bubble-shade: #88a9bf;
+  --bubble-glow: rgb(89 179 196 / 28%);
   animation-duration: 7s;
   animation-delay: -3.5s;
 }
 
 .activity-category-bubble-3 {
-  --bubble-light: #60a5fa;
-  --bubble-base: #1d4ed8;
-  --bubble-shade: #102e66;
-  --bubble-glow: rgb(37 99 235 / 35%);
-  --float-distance: -9px;
-  top: 126px;
-  left: 139px;
-  width: 170px;
+  --bubble-x: -20;
+  --bubble-y: -18;
+  --bubble-size: 42;
+  --bubble-light: #337ce6;
+  --bubble-base: #174bbd;
+  --bubble-shade: #102d68;
+  --bubble-glow: rgb(61 137 255 / 35%);
+  --float-distance: -8px;
   color: #fff;
-  text-shadow: 0 2px 4px rgb(0 32 42 / 45%);
+  text-shadow: 0 2px 4px rgb(9 34 94 / 70%);
   animation-duration: 8s;
   animation-delay: -2s;
 }
 
 .activity-category-bubble-4 {
-  --bubble-light: #fff9e5;
-  --bubble-base: #f1e2b9;
-  --bubble-shade: #c6aa6b;
-  --bubble-glow: rgb(207 175 103 / 30%);
-  top: 185px;
-  left: 286px;
-  width: 112px;
+  --bubble-x: 19;
+  --bubble-y: -1;
+  --bubble-size: 27;
+  --bubble-light: #fff9e6;
+  --bubble-base: #f0deb1;
+  --bubble-shade: #b49a5c;
+  --bubble-glow: rgb(209 160 66 / 32%);
   animation-duration: 6.5s;
   animation-delay: -4.5s;
 }
 
 .activity-category-bubble-5 {
-  --bubble-light: #fcfdff;
-  --bubble-base: #e2eaf7;
-  --bubble-shade: #a0b3d1;
-  top: 235px;
-  left: 55px;
-  width: 104px;
+  --bubble-x: -41;
+  --bubble-y: 13;
+  --bubble-size: 25;
+  --bubble-light: #f9fbff;
+  --bubble-base: #d9e4f5;
+  --bubble-shade: #8c9fc2;
   animation-duration: 7.5s;
   animation-delay: -.5s;
 }
@@ -305,6 +361,13 @@
   0%, 100% { translate: 0 0; }
   50% { translate: 0 var(--float-distance); }
 }
+
+@keyframes activity-bubble-glare {
+  0% { opacity: 0; transform: translateX(-120%) rotate(28deg); }
+  30%, 66% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(310%) rotate(28deg); }
+}
+
 
 .recent-activities {
   padding-top: 58px;
@@ -487,12 +550,6 @@
   .activity-overview-copy {
     padding: 48px 38px;
   }
-
-  .activity-category-bubble-1 { left: 26px; }
-  .activity-category-bubble-2 { left: 145px; }
-  .activity-category-bubble-3 { left: 112px; }
-  .activity-category-bubble-4 { left: 252px; }
-  .activity-category-bubble-5 { left: 35px; }
 }
 
 @media (max-width: 760px) {
@@ -510,35 +567,8 @@
     border-bottom: 1px solid var(--line);
   }
 
-  .activity-category-cloud {
-    display: grid;
-    min-height: 0;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 13px;
-    padding: 28px;
-    overflow: hidden;
-  }
-
-  .activity-category-cloud::before {
-    top: 15%;
-    left: 10%;
-    width: 80%;
-    height: 65%;
-  }
-
-  .activity-category-cloud::after {
-    left: 85%;
-  }
-
-  .activity-category-bubble {
-    position: static;
-    width: 100%;
-    max-width: 150px;
-    justify-self: center;
-  }
-
-  .activity-category-bubble-5 {
-    grid-column: 1 / -1;
+  .activity-category-cloud--constellation {
+    min-height: clamp(300px, 86vw, 468px);
   }
 
   .activity-card {
@@ -553,17 +583,18 @@
     font-size: 2.35rem;
   }
 
-  .activity-category-cloud {
-    gap: 9px;
+  .activity-category-cloud:not(.activity-category-cloud--constellation) {
+    min-height: 0;
     padding: 22px 14px;
   }
 
   .activity-category-bubble {
-    max-width: 125px;
+    gap: 4px;
   }
 
-  .activity-category-bubble span {
-    font-size: .86rem;
+  .activity-category-bubble small {
+    font-size: .54rem;
+    letter-spacing: .08em;
   }
 
   .recent-activities {
@@ -612,6 +643,10 @@
 
   .activity-category-bubble::after {
     transition: none;
+  }
+
+  .activity-category-glare {
+    display: none;
   }
 
   .activity-category-bubble:hover,

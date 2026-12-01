@@ -19,7 +19,13 @@ export function ActivityOverview({ selectedCategory, onCategoryChange }: Activit
         <p>從營隊、展演到系上交流，從不同活動認識電機人的學習與生活。</p>
       </div>
 
-      <div className="activity-category-cloud" role="group" aria-label="依活動分類篩選">
+      <div
+        className={activityCategories.length === 5
+          ? "activity-category-cloud activity-category-cloud--constellation"
+          : "activity-category-cloud"}
+        role="group"
+        aria-label="依活動分類篩選"
+      >
         {activityCategories.map((category, index) => {
           const isSelected = category.id === selectedCategory;
           const filterLabel = category.label.endsWith("活動")
@@ -30,7 +36,8 @@ export function ActivityOverview({ selectedCategory, onCategoryChange }: Activit
             : undefined;
           const categoryContent = (
             <>
-              <span>{category.label}</span>
+              <span className="activity-category-glare" aria-hidden="true" />
+              <span className="activity-category-label">{category.label}</span>
               <small>{category.shortLabel}</small>
             </>
           );

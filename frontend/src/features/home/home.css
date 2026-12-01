@@ -313,7 +313,7 @@
 .home-section-intro h2 { margin: 10px 0 20px; color: var(--navy); font-size: clamp(2rem, 3.6vw, 3.2rem); line-height: 1.32; letter-spacing: -.02em; }
 .home-about-copy p { max-width: 35rem; margin: 0 0 30px; color: var(--ink); font-size: 1.03rem; line-height: 2; }
 .home-about-departments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; transform: rotate(-4deg); }
-.home-department-card { position: relative; display: flex; min-height: 154px; flex-direction: column; justify-content: space-between; padding: 25px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 16px 30px rgb(16 44 67 / 11%); transition: transform .3s ease, background-color .3s ease, border-color .3s ease, color .3s ease, box-shadow .3s ease; }
+.home-department-card { position: relative; isolation: isolate; display: flex; min-height: 154px; flex-direction: column; justify-content: space-between; padding: 25px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 16px 30px rgb(16 44 67 / 11%); transition: transform .3s ease, background-color .3s ease, border-color .3s ease, color .3s ease, box-shadow .3s ease; }
 .home-department-card:nth-child(even) { transform: translateY(40px); }
 .home-department-card:is(:hover, :focus-visible) {
   z-index: 1;
@@ -327,8 +327,27 @@
   backdrop-filter: blur(12px) saturate(135%);
 }
 .home-department-card:nth-child(even):is(:hover, :focus-visible) { transform: translateY(30px) rotate(4deg); }
+.home-department-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  opacity: 0;
+  mask-image: linear-gradient(135deg, rgb(0 0 0 / 42%), #000 68%);
+  pointer-events: none;
+  transition: opacity .3s ease;
+}
+.home-department-card:is(:hover, :focus-visible) .home-department-photo { opacity: .46; }
 .home-department-card strong { font-size: 1.35rem; }
 .home-department-card > span:last-child { position: absolute; right: 24px; bottom: 24px; font-size: 1.3rem; }
+
+@media (hover: hover) {
+  .home-department-card:hover > .home-department-photo { opacity: .85; mask-image: none; }
+  .home-department-card:hover:has(> .home-department-photo[data-loaded]:not([hidden])) > :is(strong, span) { opacity: 0; }
+}
 
 /* Keep dropdowns above the following reveal sections' transform stacking contexts. */
 .home-page .home-links-section { position: relative; z-index: 1; padding: 95px 0 115px; }

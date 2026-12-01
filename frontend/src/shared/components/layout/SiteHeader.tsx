@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { primaryNavigation } from "../../data/navigation";
 import { Brand } from "./Brand";
@@ -9,8 +10,32 @@ interface SiteHeaderProps {
 }
 
 export function SiteHeader({ onSearch }: SiteHeaderProps) {
+  const headerRef = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+
+    const rootStyle = document.documentElement.style;
+    const updateHeaderHeight = () => {
+      const height = Math.ceil(header.getBoundingClientRect().height);
+      rootStyle.setProperty("--site-header-height", `${height}px`);
+    };
+
+    updateHeaderHeight();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateHeaderHeight);
+    if (observer) observer.observe(header, { box: "border-box" });
+    else window.addEventListener("resize", updateHeaderHeight);
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", updateHeaderHeight);
+      rootStyle.removeProperty("--site-header-height");
+    };
+  }, []);
+
   return (
-    <header className="site-header">
+    <header className="site-header" ref={headerRef}>
       <PageContainer className="header-inner">
         <Brand />
         <nav className="primary-nav" aria-label="主要導覽">

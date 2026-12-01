@@ -40,9 +40,9 @@ export default function HomePage() {
       <main className="home-page">
         <HomeHero />
         <PageContainer>
+          <RecentActivitiesSection />
           <HomeAbout />
           <QuickLinks />
-          <RecentActivitiesSection />
           <HeroCarousel />
           <EventCalendar onEvent={setSelectedEvent} />
         </PageContainer>

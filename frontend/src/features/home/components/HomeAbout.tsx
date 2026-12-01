@@ -11,7 +11,7 @@ export function HomeAbout() {
         <span className="eyebrow">ABOUT EESA</span>
         <h2 id="home-about-title">認識電機系學會</h2>
         <p>{eesaOverview?.introduction}</p>
-        <Link className="home-button" to="/eesa">了解更多 <span aria-hidden="true">↗</span></Link>
+        <Link className="home-button" to="/eesa">了解電機系學會</Link>
       </div>
       <div className="home-about-departments" aria-label="系學會四大部門">
         {departmentCards.map((department, index) => (

@@ -7,6 +7,23 @@ import { useCarousel } from "../../../shared/hooks/useCarousel";
 
 import { useEesaContent, useTeamContent, OrganizationContentStatus } from "../../organization/OrganizationContentProvider";
 
+const quickLinkIcons = {
+  "/eesa": (
+    <>
+      <circle cx="9" cy="7.5" r="3" />
+      <path d="M3 19v-1.5a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4V19M16 4.7a3 3 0 0 1 0 5.7M17.5 13.7a4 4 0 0 1 3.5 4V19" />
+    </>
+  ),
+  "/activities": (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m3 0h.1M7 17h2m3 0h2" />
+    </>
+  ),
+  "/team": <path d="M7 4h10v5a5 5 0 0 1-10 0V4Zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 2v6m-4 0h8" />,
+  "/resources": <path d="M12 6.5C9.6 4.8 6.6 4.4 3 5v13c3.6-.6 6.6-.2 9 1.5 2.4-1.7 5.4-2.1 9-1.5V5c-3.6-.6-6.6-.2-9 1.5Zm0 0v13" />,
+};
+
 export function QuickLinks() {
   const eesa = useEesaContent();
   const teams = useTeamContent();
@@ -57,7 +74,11 @@ export function QuickLinks() {
         >
           <div className="quick-link">
             <Link className="quick-main-link" to={page.to}>
-              <span className="quick-icon" aria-hidden="true">{page.icon}</span>
+              <span className="quick-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+                  {quickLinkIcons[page.to]}
+                </svg>
+              </span>
               <span className="quick-text"><small>{page.eyebrow}</small><strong>{page.title}</strong><span>{page.description}</span></span>
               <span className="quick-arrow" aria-hidden="true">↗</span>
             </Link>

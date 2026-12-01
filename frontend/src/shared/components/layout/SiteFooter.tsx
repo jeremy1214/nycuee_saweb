@@ -15,7 +15,6 @@ export function SiteFooter() {
           <div className="footer-column">
             <h2>聯絡資訊</h2>
             <p>{siteContact.institution}</p>
-            {siteContact.website && <a href={siteContact.website} target="_blank" rel="noreferrer">前往系所官方網站 ↗</a>}
             <div className="footer-social-links" aria-label="交大電機社群平台">
               {socialLinks.map((social) => <a key={social.id} href={social.href} target="_blank" rel="noreferrer">
                 <SocialIcon platform={social.id} />
@@ -29,7 +28,9 @@ export function SiteFooter() {
           </div>
         </div>
         <div className="footer-bottom">
-          <span>交大電機系網站 · React 視覺實作</span>
+          <span>
+            Copyright © Student Association of the Department of Electrical Engineering, National Yang Ming Chiao Tung University | All Rights Reserved.
+          </span>
           <span>資訊摘要僅供導覽，正式規定以官方公告為準</span>
         </div>
       </PageContainer>

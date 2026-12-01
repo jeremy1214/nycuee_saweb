@@ -7,7 +7,7 @@ import {
   parsePublicActivityContent,
 } from "../../../../shared/activity-content";
 import type { ActivityContent } from "../../../../shared/activity-content";
-import type { CmsRole } from "../../../../shared/cms-contract";
+import { canEditContent, canReadAllContent, canReviewContent, canWithdrawSubmission, cmsRoles, type CmsRole } from "../../../../shared/cms-contract";
 import type {
   AdminActivity,
   Revision,
@@ -20,7 +20,7 @@ import type {
 import { clearPreviews, registerPreview } from "./mediaPreview";
 
 const snapshot = parsePublicActivityContent(rawSnapshot);
-type StoredActivity = AdminActivity & { revisions: Revision[] };
+type StoredActivity = AdminActivity & { revisions: Revision[]; submittedById?: string };
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 let activities: StoredActivity[];
 let categories: Category[];
@@ -32,6 +32,9 @@ let tokens: Map<string, { userId: string; expires: number; purpose: string }>;
 let currentId: string | null = "demo-admin";
 let inboxReadAt: string | null = null;
 let sequence = 0;
+const demoIds: Record<CmsRole, string> = {
+  ADMIN: 'demo-admin', EDITOR: 'demo-editor', GLOBAL_EDITOR: 'demo-global-editor', REVIEWER: 'demo-reviewer',
+};
 const now = () => new Date().toISOString();
 const next = () => `demo-${++sequence}`;
 export function resetMock() {
@@ -118,6 +121,10 @@ export function resetMock() {
       googleLinked: false,
       hasPassword: true,
     },
+    ...([
+      ['GLOBAL_EDITOR', '示範全域編輯者'],
+      ['REVIEWER', '示範審核者'],
+    ] as const).map(([role, username]) => ({ id: demoIds[role], username, role, enabled: true, version: 1, googleLinked: false, hasPassword: true })),
   ];
   grants = {
     "demo-editor": {
@@ -133,7 +140,7 @@ export function resetMock() {
 }
 resetMock();
 export function setMockRole(role: CmsRole) {
-  currentId = role === "ADMIN" ? "demo-admin" : "demo-editor";
+  currentId = demoIds[role];
 }
 class Failure extends Error {
   constructor(
@@ -153,19 +160,26 @@ function user() {
 function admin() {
   if (user().role !== "ADMIN") fail(403, "此操作僅限管理員。");
 }
+function editor() {
+  if (!canEditContent(user().role)) fail(403, '此帳號沒有內容編輯權限。');
+}
+function reviewer() {
+  if (!canReviewContent(user().role)) fail(403, '此帳號沒有內容審核權限。');
+}
 function categoryAllowed(id: string) {
   const u = user();
-  return u.role === "ADMIN" || grants[u.id]?.categoryIds.includes(id);
+  return canReadAllContent(u.role) || grants[u.id]?.categoryIds.includes(id);
 }
 function organizationAllowed(kind: OrganizationKind, id: string) {
   const u = user();
-  return u.role === 'ADMIN' || (kind === 'department' && !!grants[u.id]?.departmentIds?.includes(id)) || (kind === 'team' && !!grants[u.id]?.teamIds?.includes(id));
+  return canReadAllContent(u.role) || (kind === 'department' && !!grants[u.id]?.departmentIds?.includes(id)) || (kind === 'team' && !!grants[u.id]?.teamIds?.includes(id));
 }
 function mediaScopeAllowed(scope: Record<string, unknown>) {
-  const keys = ['activityId', 'categoryId', 'overviewId', 'departmentId', 'teamId'].filter(k => scope[k] !== undefined);
+  const keys = ['activityId', 'categoryId', 'overviewId', 'departmentId', 'teamId', 'siteContentId'].filter(k => scope[k] !== undefined);
   if (keys.length !== 1) fail(400, '請選擇且只選擇一個內容範圍。');
   const selected = keys[0]; const id = String(scope[selected]);
   if (selected === 'activityId') activity(id);
+  else if (selected === 'siteContentId') { if (!canReadAllContent(user().role) || id !== 'home') fail(403, '沒有全站內容授權。'); }
   else if (selected === 'categoryId') { if (!categoryAllowed(id)) fail(403, '沒有分類授權。'); }
   else if (!organizationAllowed(selected === 'overviewId' ? 'overview' : selected === 'departmentId' ? 'department' : 'team', id)) fail(403, '沒有內容授權。');
   return { [selected]: id };
@@ -208,8 +222,9 @@ function valid(value: unknown): ActivityContent {
   return c;
 }
 function envelope(a: StoredActivity): AdminActivity {
-  const { revisions: _revisions, ...dto } = a;
-  return copy(dto);
+  const { revisions: _revisions, submittedById, ...dto } = a;
+  const canWithdraw = canWithdrawSubmission(user(), { status: a.workingRevision?.status ?? '', submittedById });
+  return copy({ ...dto, canWithdraw });
 }
 function tokenLink(u: AccountDto, purpose: string) {
   for (const [key, value] of tokens)
@@ -242,7 +257,7 @@ async function dispatch(
   body: Record<string, any>,
   url: URL,
 ): Promise<unknown> {
-  const organization = organizationMockRequest(path, method, body, { allowed: organizationAllowed, admin, role: () => user().role, audit: record, media });
+  const organization = organizationMockRequest(path, method, body, { allowed: organizationAllowed, user, editor, reviewer, audit: record, media });
   if (organization !== undefined) return organization;
   if (path === "auth/csrf") return { csrfToken: "d".repeat(64) };
   if (path === "auth/login") {
@@ -257,13 +272,8 @@ async function dispatch(
   }
   if (path === "auth/password/consume") {
     const token = tokens.get(body.token);
-    if (
-      !token ||
-      token.expires <= Date.now() ||
-      body.password?.length < 12 ||
-      body.password?.length > 1024
-    )
-      fail(400, "連結無效、已過期或密碼長度不符。");
+    if (!token || token.expires <= Date.now()) fail(400, "連結無效或已過期。");
+    if (typeof body.password !== 'string' || !body.password.length) fail(400, '請輸入新密碼。');
     const u =
       users.find((u) => u.id === token.userId && u.enabled) ??
       fail(400, "連結無效。");
@@ -296,6 +306,7 @@ async function dispatch(
   if (path === "admin/activities" && method === "GET")
     return { items: activities.filter(allowed).map(envelope) };
   if (path === "admin/activities" && method === "POST") {
+    editor();
     if (
       !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(body.id) ||
       ["other", "overview"].includes(body.id)
@@ -338,9 +349,14 @@ async function dispatch(
         a.workingRevision ??
           a.revisions.find((v) => v.id === a.publishedRevisionId),
       );
-    locked(body.version, a.version);
-    if (["publish", "reject", "unpublish"].includes(action)) admin();
     let w = a.workingRevision;
+    if (["publish", "reject", "unpublish"].includes(action)) reviewer();
+    else editor();
+    if (action === 'withdraw' && w?.status === 'SUBMITTED'
+      && !canWithdrawSubmission(user(), { status: w.status, submittedById: a.submittedById })) {
+      fail(403, '只有原送審人或管理員可以撤回。');
+    }
+    locked(body.version, a.version);
     if (action === "draft") {
       if (w?.status === "SUBMITTED") fail(400, "請先撤回送審版本。");
       const content = valid(body.content);
@@ -399,6 +415,7 @@ async function dispatch(
         w.status = "SUBMITTED";
         w.submittedAt = now();
         w.rejectionNote = null;
+        a.submittedById = user().id;
       } else if (["withdraw", "reject", "publish"].includes(action)) {
         if (w.status !== "SUBMITTED") fail(400, "僅送審版本可執行此操作。");
         if (action === "publish") {
@@ -430,12 +447,14 @@ async function dispatch(
           a.publishedRevisionId = w.id;
           a.workingRevision = null;
           a.workingRevisionId = null;
+          a.submittedById = undefined;
         } else {
           if (action === "reject" && !body.reason?.trim())
             fail(400, "請填寫退回原因。");
           w.status = "DRAFT";
           w.submittedAt = null;
           w.rejectionNote = action === "reject" ? body.reason : null;
+          a.submittedById = undefined;
         }
       } else fail(404, "操作不存在。");
     }
@@ -494,6 +513,7 @@ async function dispatch(
   }
   if (path === "admin/users" && method === "POST") {
     admin();
+    if (!cmsRoles.includes(body.role)) fail(400, '請選擇有效角色。');
     if (!body.username?.trim()) fail(400, "請填帳號。");
     if (users.some((u) => u.username === body.username))
       fail(409, "帳號已存在。");
@@ -541,16 +561,17 @@ async function dispatch(
       };
       u.version++;
     } else {
+      if (body.role !== undefined && !cmsRoles.includes(body.role)) fail(400, '請選擇有效角色。');
       if (
         u.enabled &&
         u.role === "ADMIN" &&
-        (!body.enabled || body.role !== "ADMIN") &&
-        users.filter((u) => u.enabled && u.role === "ADMIN").length === 1
+        (body.enabled === false || (body.role !== undefined && body.role !== "ADMIN")) &&
+        !users.some(other => other.id !== u.id && other.enabled && other.role === 'ADMIN' && (other.hasPassword || other.googleLinked))
       )
         fail(409, "必須保留至少一位啟用中的管理員。");
       Object.assign(u, {
-        enabled: body.enabled,
-        role: body.role,
+        enabled: body.enabled ?? u.enabled,
+        role: body.role ?? u.role,
         version: u.version + 1,
       });
     }
@@ -566,9 +587,10 @@ async function dispatch(
         items: copy(
           media
             .filter(m => Object.entries(selectedScope).every(([key, value]) => (m as unknown as Record<string, unknown>)[key] === value))
-            .map(({ uploaderId: _u, ...dto }) => dto),
+            .map(({ uploaderId, ...dto }) => ({ ...dto, ownedByCurrentUser: uploaderId === user().id })),
         ),
       };
+    editor();
     const file = body.file as File;
     if (
       !file ||
@@ -598,12 +620,12 @@ async function dispatch(
     registerPreview(m.id, file);
     record("UPLOAD", "Media", m.id);
     const { uploaderId: _u, ...dto } = m;
-    return dto;
+    return { ...dto, ownedByCurrentUser: true };
   }
   if (/^admin\/media\/[^/]+\/references$/.test(path) && method === 'GET') {
     const id = path.split('/')[2];
     const m = media.find(m => m.id === id) ?? fail(404, '圖片不存在。');
-    mediaScopeAllowed(Object.fromEntries(['activityId','categoryId','overviewId','departmentId','teamId'].flatMap(key => { const value = (m as unknown as Record<string, unknown>)[key]; return value ? [[key,value]] : []; })));
+    mediaScopeAllowed(Object.fromEntries(['activityId','categoryId','overviewId','departmentId','teamId','siteContentId'].flatMap(key => { const value = (m as unknown as Record<string, unknown>)[key]; return value ? [[key,value]] : []; })));
     const activityRefs = activities.filter(allowed).flatMap(a => a.revisions.flatMap(v => {
       const refs: { entityType: string; entityId: string; title: string; number: number; path: string; href: string }[] = [];
       function walk(value: unknown, path: string) { if (!value || typeof value !== 'object') return; if ('src' in value && (value.src === `/api/v1/admin/media/${id}/file` || value.src === `/api/v1/public/media/${id}`)) refs.push({ entityType: 'Activity', entityId: a.id, title: contentOf(a).title, number: v.number, path, href: `/admin/activities/${a.id}` }); Object.entries(value).forEach(([key, child]) => walk(child, `${path}.${key}`)); }
@@ -612,9 +634,10 @@ async function dispatch(
     return { items: [...activityRefs, ...organizationMockUsages(id, organizationAllowed)] };
   }
   if (path.startsWith("admin/media/") && method === "DELETE") {
+    editor();
     const id = path.split("/")[2];
     const m = media.find((m) => m.id === id) ?? fail(404, "圖片不存在。");
-    mediaScopeAllowed(Object.fromEntries(["activityId", "categoryId", "overviewId", "departmentId", "teamId"].flatMap(key => { const value = (m as unknown as Record<string, unknown>)[key]; return value ? [[key, value]] : []; })));
+    mediaScopeAllowed(Object.fromEntries(["activityId", "categoryId", "overviewId", "departmentId", "teamId", "siteContentId"].flatMap(key => { const value = (m as unknown as Record<string, unknown>)[key]; return value ? [[key, value]] : []; })));
     if (user().role !== "ADMIN" && m.uploaderId !== user().id)
       fail(403, "只能刪除自己上傳的圖片。");
     if (

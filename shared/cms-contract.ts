@@ -1,5 +1,22 @@
 /** Shared account, content-scope and media contracts, including organization CMS scopes. */
-export type CmsRole = 'ADMIN' | 'EDITOR';
+export const cmsRoles = ['EDITOR', 'GLOBAL_EDITOR', 'REVIEWER', 'ADMIN'] as const;
+export type CmsRole = typeof cmsRoles[number];
+export const cmsRoleLabels: Record<CmsRole, string> = {
+  EDITOR: '範圍編輯者', GLOBAL_EDITOR: '全域編輯者', REVIEWER: '審核者', ADMIN: '管理員',
+};
+
+export const canEditAllContent = (role: CmsRole) => role === 'ADMIN' || role === 'GLOBAL_EDITOR';
+export const canReviewContent = (role: CmsRole) => role === 'ADMIN' || role === 'REVIEWER';
+export const canReadAllContent = (role: CmsRole) => canEditAllContent(role) || canReviewContent(role);
+export const canEditContent = (role: CmsRole) => canEditAllContent(role) || role === 'EDITOR';
+
+export function canWithdrawSubmission(
+  user: { id: string; role: CmsRole },
+  revision?: { status: string; submittedById?: string | null } | null,
+) {
+  return revision?.status === 'SUBMITTED' && (user.role === 'ADMIN'
+    || (canEditContent(user.role) && revision.submittedById === user.id));
+}
 export type PasswordTokenPurpose = 'ACTIVATE' | 'RESET';
 export interface FieldError { path: string; message: string }
 export interface ApiError { message: string; fieldErrors?: FieldError[]; statusCode?: number; error?: string }
@@ -21,6 +38,7 @@ export type MediaDto = MediaScope & {
   id: string; originalName: string; mimeType: 'image/jpeg' | 'image/png' | 'image/webp';
   byteSize: number; width: number; height: number; visibility: 'PRIVATE' | 'PUBLIC';
   createdAt: string; revokedAt?: string | null;
+  ownedByCurrentUser?: boolean;
 }
 export interface AuditEntryDto {
   id: string; actorId: string | null; action: string; entityType: string; entityId: string;

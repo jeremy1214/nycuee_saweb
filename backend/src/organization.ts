@@ -1,12 +1,13 @@
 import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, HttpCode, Inject, Injectable, NotFoundException, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { canEditAllContent, canWithdrawSubmission } from '../../shared/cms-contract';
 import { parseOrganization, OrganizationValidationError, type DepartmentContent, type OrganizationContent, type OrganizationKind, type OrganizationRevision, type TeamContent } from '../../shared/organization-content';
 import { AuthRequest, SessionGuard } from './auth';
 import { inputObject, invalid, serializable, versionOf } from './account-utils';
-import { ContentAccess } from './content-access';
+import { ContentAccess, type ContentScope } from './content-access';
 import { Database } from './database';
 import { MediaService } from './media';
-import { organizationEntity, organizationIncludes, organizationStore, type StoredRevision } from './organization-store';
+import { organizationEntity, organizationIncludes, organizationStore, type StoredResource, type StoredRevision } from './organization-store';
 export function validateOrganization(kind: OrganizationKind, value: unknown, id: string) {
   try { return parseOrganization(kind, value, id); }
   catch (error) { if (error instanceof OrganizationValidationError) throw new BadRequestException({ message: error.message, fieldErrors: error.fieldErrors }); throw error; }
@@ -23,28 +24,33 @@ export class OrganizationService {
     if (!row) throw new NotFoundException('找不到內容，請先匯入既有資料。');
     return { user, row };
   }
-  private async envelope(tx: Prisma.TransactionClient, kind: OrganizationKind, id: string) {
+  private resourceDto(row: StoredResource, user: ContentScope) {
+    return { id: row.id, version: row.version, publishedRevisionId: row.publishedRevisionId, workingRevisionId: row.workingRevisionId,
+      workingRevision: row.workingRevision ? organizationRevisionDto(row.workingRevision) : null,
+      canWithdraw: canWithdrawSubmission(user, row.workingRevision) };
+  }
+  private async updatedResource(tx: Prisma.TransactionClient, kind: OrganizationKind, id: string, user: ContentScope) {
     const row = await organizationStore(tx, kind).resources.findUnique({ where: { id }, include: organizationIncludes });
     if (!row) throw new NotFoundException('找不到內容。');
-    return { id, version: row.version, publishedRevisionId: row.publishedRevisionId, workingRevisionId: row.workingRevisionId, workingRevision: row.workingRevision ? organizationRevisionDto(row.workingRevision) : null };
+    return this.resourceDto(row, user);
   }
   async list(userId: string, kind: OrganizationKind) {
     return this.db.$transaction(async tx => {
       const user = await this.access.scope(tx, userId);
       const rows = await organizationStore(tx, kind).resources.findMany({ include: organizationIncludes, orderBy: { id: 'asc' } });
-      return { items: await Promise.all(rows.filter(r => this.access.organization(user, kind, r.id)).map(r => this.envelope(tx, kind, r.id))) };
+      return { items: rows.filter(r => this.access.organization(user, kind, r.id)).map(r => this.resourceDto(r, user)) };
     }, { isolationLevel: 'RepeatableRead' });
   }
   async read(userId: string, kind: OrganizationKind, id: string, mode = 'detail') {
     return this.db.$transaction(async tx => {
-      const { row } = await this.resource(tx, userId, kind, id);
+      const { user, row } = await this.resource(tx, userId, kind, id);
       if (mode === 'revisions') return { items: (await organizationStore(tx, kind).revisions.findMany({ where: { resourceId: id }, orderBy: { number: 'desc' } })).map(organizationRevisionDto) };
       if (mode === 'preview') {
         const revision = row.workingRevision ?? row.publishedRevision;
         if (!revision) throw new NotFoundException('沒有可預覽版本。');
         return organizationRevisionDto(revision);
       }
-      return this.envelope(tx, kind, id);
+      return this.resourceDto(row, user);
     }, { isolationLevel: 'RepeatableRead' });
   }
   private async refs(tx: Prisma.TransactionClient, kind: OrganizationKind, id: string, revisionId: string, content: OrganizationContent, publish = false) {
@@ -63,19 +69,25 @@ export class OrganizationService {
     const content = validateOrganization(kind, input.content, id);
     return serializable(this.db, async tx => {
       const { user, row } = await this.resource(tx, userId, kind, id);
+      this.access.requireEditor(user.role);
       if (row.version !== version) throw new ConflictException('內容已更新，請重新載入。');
       if (row.workingRevision && row.workingRevision.status !== 'DRAFT') throw new ConflictException('送審內容已凍結。');
-      const previous = row.workingRevision ?? row.publishedRevision ?? await organizationStore(tx, kind).revisions.findFirst({ where: { resourceId: id }, orderBy: { number: 'desc' } });
-      if (user.role !== 'ADMIN' && previous && (previous.content as { order?: number }).order !== (content as { order?: number }).order) throw new ForbiddenException('顯示順序僅限管理員調整。');
-      await this.stableIds(tx, kind, id, content);
       const store = organizationStore(tx, kind);
       const last = await store.revisions.findFirst({ where: { resourceId: id }, orderBy: { number: 'desc' } });
+      if (kind !== 'overview' && !canEditAllContent(user.role)) {
+        const previous = row.workingRevision ?? row.publishedRevision ?? last;
+        const previousOrder = (previous?.content as { order?: number } | undefined)?.order ?? 0;
+        if ((content as DepartmentContent | TeamContent).order !== previousOrder) {
+          throw new ForbiddenException('只有管理員與全域編輯者可調整顯示順序。');
+        }
+      }
+      await this.stableIds(tx, kind, id, content);
       const revision = row.workingRevision ? await store.revisions.update({ where: { id: row.workingRevision.id }, data: { content: json(content) } })
         : await store.revisions.create({ data: { resourceId: id, number: (last?.number ?? 0) + 1, content: json(content) } });
       await this.refs(tx, kind, id, revision.id, content);
       await store.resources.update({ where: { id, version }, data: { workingRevisionId: revision.id, version: { increment: 1 } } });
       await this.audit(tx, userId, kind, id, 'draft-saved');
-      return this.envelope(tx, kind, id);
+      return this.updatedResource(tx, kind, id, user);
     });
   }
   // A published child may disappear, but an existing child cannot change identity in place.
@@ -110,8 +122,8 @@ export class OrganizationService {
     const version = versionOf(input.version);
     return serializable(this.db, async tx => {
       const { user, row } = await this.resource(tx, userId, kind, id);
+      this.access.requireWorkflow(user, command, row.workingRevision);
       if (row.version !== version) throw new ConflictException('內容已更新，請重新載入。');
-      if (user.role !== 'ADMIN' && ['publish', 'reject', 'unpublish'].includes(command)) throw new ForbiddenException('此操作僅限管理員。');
       const store = organizationStore(tx, kind);
       let pointers: { workingRevisionId?: string | null; publishedRevisionId?: string | null } = {};
       if (command === 'restore') {
@@ -122,7 +134,7 @@ export class OrganizationService {
         const content = validateOrganization(kind, source.content, id);
         const latest = row.publishedRevision ?? await store.revisions.findFirst({ where: { resourceId: id }, orderBy: { number: 'desc' } });
         const publishedOrder = latest?.content as { order?: number } | undefined;
-        if (user.role !== 'ADMIN' && kind !== 'overview' && publishedOrder) (content as { order: number }).order = publishedOrder.order!;
+        if (!canEditAllContent(user.role) && kind !== 'overview' && publishedOrder) (content as { order: number }).order = publishedOrder.order!;
         const last = await store.revisions.findFirst({ where: { resourceId: id }, orderBy: { number: 'desc' } });
         const revision = await store.revisions.create({ data: { resourceId: id, number: (last?.number ?? 0) + 1, content: json(content) } });
         await this.refs(tx, kind, id, revision.id, content);
@@ -138,16 +150,16 @@ export class OrganizationService {
           const content = validateOrganization(kind, working.content, id);
           if (kind === 'department') this.checkSidebar(await this.publicDepartments(tx, { id, content: content as DepartmentContent }));
           const normalized = await this.refs(tx, kind, id, working.id, content, command === 'publish');
-          await store.revisions.update({ where: { id: working.id }, data: { content: json(normalized), status: command === 'publish' ? 'PUBLISHED' : 'SUBMITTED', ...(command === 'publish' ? { publishedAt: new Date() } : { submittedAt: new Date(), rejectionNote: null }) } });
+          await store.revisions.update({ where: { id: working.id }, data: { content: json(normalized), status: command === 'publish' ? 'PUBLISHED' : 'SUBMITTED', ...(command === 'publish' ? { publishedAt: new Date() } : { submittedAt: new Date(), submittedById: userId, rejectionNote: null }) } });
           if (command === 'publish') pointers = { publishedRevisionId: working.id, workingRevisionId: null };
         } else {
           if (command === 'reject' && (typeof input.reason !== 'string' || !input.reason.trim() || input.reason.length > 2000)) invalid('reason', '請填寫 1–2000 字退回原因。');
-          await store.revisions.update({ where: { id: working.id }, data: { status: 'DRAFT', submittedAt: null, rejectionNote: command === 'reject' ? (input.reason as string).trim() : null } });
+          await store.revisions.update({ where: { id: working.id }, data: { status: 'DRAFT', submittedAt: null, submittedById: null, rejectionNote: command === 'reject' ? (input.reason as string).trim() : null } });
         }
       }
       await store.resources.update({ where: { id, version }, data: { ...pointers, version: { increment: 1 } } });
       await this.audit(tx, userId, kind, id, command);
-      return this.envelope(tx, kind, id);
+      return this.updatedResource(tx, kind, id, user);
     });
   }
   publicEesa() { return this.db.$transaction(async tx => {

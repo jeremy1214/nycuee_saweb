@@ -10,6 +10,8 @@ datasource db {
 enum Role {
   ADMIN
   EDITOR
+  GLOBAL_EDITOR
+  REVIEWER
 }
 
 model User {
@@ -161,6 +163,7 @@ model ActivityRevision {
   album         Json?                  @db.JsonB
   rejectionNote String?
   submittedAt   DateTime?
+  submittedById String?
   publishedAt   DateTime?
   createdAt     DateTime               @default(now())
   updatedAt     DateTime               @updatedAt
@@ -313,6 +316,7 @@ model EesaOverviewRevision {
   content Json @db.JsonB
   rejectionNote String?
   submittedAt DateTime?
+  submittedById String?
   publishedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -355,6 +359,7 @@ model DepartmentRevision {
   content Json @db.JsonB
   rejectionNote String?
   submittedAt DateTime?
+  submittedById String?
   publishedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -406,6 +411,7 @@ model TeamRevision {
   content Json @db.JsonB
   rejectionNote String?
   submittedAt DateTime?
+  submittedById String?
   publishedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -455,6 +461,7 @@ model SiteContentRevision {
   status ActivityRevisionStatus @default(DRAFT)
   content Json @db.JsonB
   rejectionNote String?
+  submittedById String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   resource SiteContent @relation("SiteRevisions", fields: [resourceId], references: [id], onDelete: Cascade)

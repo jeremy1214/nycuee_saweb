@@ -101,7 +101,7 @@ export class AccountService {
     return serializable(this.db, async tx => {
       await this.actor(tx, actorId);
       const previous = await this.target(tx, id, version);
-      if (previous.role === 'ADMIN' && previous.enabled && (role === 'EDITOR' || enabled === false)) {
+      if (previous.role === 'ADMIN' && previous.enabled && ((role && role !== 'ADMIN') || enabled === false)) {
         if (await tx.user.count({ where: { id: { not: id }, role: 'ADMIN', enabled: true,
           OR: [{ passwordHash: { not: null } }, { googleIdentity: { isNot: null } }],
         } }) < 1) {
@@ -185,7 +185,8 @@ export class AccountService {
     const input = inputObject(body, ['token', 'password']);
     if (typeof input.token !== 'string' || !/^[a-f0-9]{64}$/.test(input.token)) throw badToken();
     const tokenHash = digest(input.token);
-    const password = passwordOf(input.password);
+    const password = input.password;
+    if (typeof password !== 'string' || !password.length) invalid('password', '請輸入新密碼。');
     const ticket = await this.db.passwordToken.findUnique({ where: { tokenHash }, include: { user: true } });
     if (!ticket || ticket.usedAt || ticket.expiresAt <= new Date() || !ticket.user.enabled) throw badToken();
     const passwordHash = await hash(password, { type: argon2id });
@@ -208,7 +209,7 @@ export class AccountService {
   async changePassword(userId: string, body: unknown) {
     const input = inputObject(body, ['currentPassword', 'password']);
     const password = passwordOf(input.password);
-    if (typeof input.currentPassword !== 'string' || input.currentPassword.length > 1024) invalid('currentPassword', '請輸入目前密碼。');
+    if (typeof input.currentPassword !== 'string' || !input.currentPassword.length) invalid('currentPassword', '請輸入目前密碼。');
     const user = await this.db.user.findUnique({ where: { id: userId } });
     if (!user?.enabled || !user.passwordHash || !await verify(user.passwordHash, input.currentPassword)) {
       throw new BadRequestException('目前密碼不正確，或此帳號須透過管理員重設密碼。');

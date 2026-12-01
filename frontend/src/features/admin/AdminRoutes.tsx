@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useRef } from "react";
 import type { CSSProperties, FormEvent } from "react";
+import { canEditContent, canReadAllContent, cmsRoleLabels, type CmsRole } from "../../../../shared/cms-contract";
 import { sitePath } from "../../shared/sitePath";
 import {
   Link,
@@ -33,6 +34,15 @@ import ActivityEditor from "./ActivityEditor";
 import MediaManager from "./MediaManager";
 import AccountManager, { SetPassword, Profile } from "./AccountManager";
 import { CategoryManager, AuditPage } from "./SettingsPages";
+
+type RouteAccess = 'signed-in' | 'admin' | 'all-content' | 'edit';
+
+function canOpenRoute(role: CmsRole, access: RouteAccess) {
+  if (access === 'admin') return role === 'ADMIN';
+  if (access === 'all-content') return canReadAllContent(role);
+  if (access === 'edit') return canEditContent(role);
+  return true;
+}
 import { CmsContext, UnsavedChanges } from "./cmsUi";
 import "./admin.css";
 
@@ -44,6 +54,7 @@ type AuthState =
 function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => void }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
@@ -86,17 +97,27 @@ function LoginPage({ onLogin }: { onLogin: (user: AdminUser) => void }) {
           disabled={pending}
         />
         <label htmlFor="admin-password">密碼</label>
-        <input
-          id="admin-password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          maxLength={1024}
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          disabled={pending}
-        />
+        <div className="admin-login-password">
+          <input
+            id="admin-password"
+            name="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            disabled={pending}
+          />
+          <button
+            type="button"
+            aria-controls="admin-password"
+            onClick={() => setShowPassword((visible) => !visible)}
+          >
+            {showPassword ? "隱藏密碼" : "顯示密碼"}
+          </button>
+        </div>
         {error && (
           <p className="admin-error" role="alert">
             {error}
@@ -192,31 +213,31 @@ export default function AdminRoutes() {
     {
       label: null,
       routes: [
-        ["/admin", "工作總覽", false],
-        ["/admin/help", "新手指南（Help）", false],
+        ["/admin", "工作總覽", "signed-in"],
+        ["/admin/help", "新手指南（Help）", "signed-in"],
       ],
     },
     {
       label: "活動管理",
       routes: [
-        ["/admin/activities", "活動管理", false],
-        ["/admin/other", "其他活動介紹", false],
-        ["/admin/categories", "分類設定", true],
+        ["/admin/activities", "活動管理", "signed-in"],
+        ["/admin/other", "其他活動介紹", "signed-in"],
+        ["/admin/categories", "分類設定", "admin"],
       ],
     },
     {
       label: null,
       routes: [
-        ["/admin/eesa", "系學會管理", false],
-        ["/admin/teams", "系隊管理", false],
-        ["/admin/site-content/home", "首頁內容", true],
-        ["/admin/site-content/resources", "學習資源", true],
-        ["/admin/site-content/settings", "全站聯絡設定", true],
-        ["/admin/media", "媒體管理", false],
-        ["/admin/users", "帳號與授權", true],
-        ["/admin/audit", "操作紀錄", true],
-        ["/admin/contact-messages", "聯絡收件匣", true],
-        ["/admin/profile", "我的帳號", false],
+        ["/admin/eesa", "系學會管理", "signed-in"],
+        ["/admin/teams", "系隊管理", "signed-in"],
+        ["/admin/site-content/home", "首頁內容", "all-content"],
+        ["/admin/site-content/resources", "學習資源", "all-content"],
+        ["/admin/site-content/settings", "全站聯絡設定", "all-content"],
+        ["/admin/media", "媒體管理", "signed-in"],
+        ["/admin/users", "帳號與授權", "admin"],
+        ["/admin/audit", "操作紀錄", "admin"],
+        ["/admin/contact-messages", "聯絡收件匣", "admin"],
+        ["/admin/profile", "我的帳號", "signed-in"],
       ],
     },
   ] as const;
@@ -227,19 +248,19 @@ export default function AdminRoutes() {
       .reverse()
       .find(([path]) => location.pathname.startsWith(path))?.[1] ??
     "網站管理後台";
-  const guard = (node: React.ReactNode, adminOnly = false) =>
+  const guard = (node: React.ReactNode, access: RouteAccess = 'signed-in') =>
     !user ? (
       <Navigate to="/admin/login" replace />
-    ) : adminOnly && user.role !== "ADMIN" ? (
+    ) : !canOpenRoute(user.role, access) ? (
       <section>
         <h1>無法存取此功能</h1>
-        <p role="alert">此功能僅限管理員。</p>
+        <p role="alert">{access === 'admin' ? '此功能僅限管理員。' : '此帳號沒有使用此功能的權限。'}</p>
         <Link className="admin-action-link" to="/admin">返回工作總覽</Link>
       </section>
     ) : (
       node
     );
-  async function demo(change: "ADMIN" | "EDITOR" | "reset") {
+  async function demo(change: CmsRole | "reset") {
     if (
       dirty &&
       !window.confirm("切換示範身分或重設會放棄未儲存的修改，確定繼續？")
@@ -280,6 +301,12 @@ export default function AdminRoutes() {
           </button>
           <button type="button" onClick={() => void demo("EDITOR")}>
             切換編輯者
+          </button>
+          <button type="button" onClick={() => void demo("GLOBAL_EDITOR")}>
+            切換全域編輯者
+          </button>
+          <button type="button" onClick={() => void demo("REVIEWER")}>
+            切換審核者
           </button>
           <button type="button" onClick={() => void demo("reset")}>
             重設示範資料
@@ -328,7 +355,7 @@ export default function AdminRoutes() {
                   >
                     {group.routes
                     .filter(
-                      ([, , adminOnly]) => !adminOnly || user.role === "ADMIN",
+                      ([, , access]) => canOpenRoute(user.role, access),
                     )
                     .map(([path, label]) => (
                       <NavLink
@@ -358,7 +385,7 @@ export default function AdminRoutes() {
         {user && (
           <div className="cms-toolbar">
             <span>
-              {user.username} · {user.role === "ADMIN" ? "管理員" : "編輯者"}
+              {user.username} · {cmsRoleLabels[user.role]}
             </span>
             <Link className="admin-action-link" to="/">公開網站 ↗</Link>
             <button
@@ -434,39 +461,40 @@ export default function AdminRoutes() {
               />
               <Route path="help" element={guard(<AdminHelp />)} />
               <Route path="activities" element={guard(<ActivityManager />)} />
+              <Route path="activities/new" element={guard(<ActivityEditor newActivity />, 'edit')} />
               <Route
                 path="activities/:id"
                 element={guard(<ActivityEditor />)}
               />
               <Route path="other" element={guard(<ActivityManager other />)} />
               <Route path="eesa" element={guard(<OrganizationManager kind="department" />)} />
-              <Route path="eesa/overview" element={guard(<OrganizationEditor kind="overview" />, true)} />
+              <Route path="eesa/overview" element={guard(<OrganizationEditor kind="overview" />, 'all-content')} />
               <Route path="eesa/departments/:id" element={guard(<OrganizationEditor kind="department" />)} />
               <Route path="teams" element={guard(<OrganizationManager kind="team" />)} />
               <Route path="teams/:id" element={guard(<OrganizationEditor kind="team" />)} />
-              <Route path="site-content/home" element={guard(<SiteContentManager kind="home" />, true)} />
-              <Route path="site-content/resources" element={guard(<SiteContentManager kind="resources" />, true)} />
-              <Route path="site-content/settings" element={guard(<SiteContentManager kind="settings" />, true)} />
+              <Route path="site-content/home" element={guard(<SiteContentManager kind="home" />, 'all-content')} />
+              <Route path="site-content/resources" element={guard(<SiteContentManager kind="resources" />, 'all-content')} />
+              <Route path="site-content/settings" element={guard(<SiteContentManager kind="settings" />, 'all-content')} />
               <Route path="media" element={guard(<MediaManager />)} />
               <Route
                 path="categories"
-                element={guard(<CategoryManager />, true)}
+                element={guard(<CategoryManager />, 'admin')}
               />
-              <Route path="users" element={guard(<AccountManager />, true)} />
-              <Route path="audit" element={guard(<AuditPage />, true)} />
+              <Route path="users" element={guard(<AccountManager />, 'admin')} />
+              <Route path="audit" element={guard(<AuditPage />, 'admin')} />
               <Route path="profile" element={guard(<Profile />)} />
               <Route
                 path="contact-messages"
                 element={guard(
                   <ContactInbox onSessionExpired={sessionExpired} />,
-                  true,
+                  'admin',
                 )}
               />
               <Route
                 path="contact-messages/:id"
                 element={guard(
                   <ContactMessageDetail onSessionExpired={sessionExpired} />,
-                  true,
+                  'admin',
                 )}
               />
               <Route

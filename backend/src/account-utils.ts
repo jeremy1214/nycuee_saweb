@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { createHash, randomBytes } from 'node:crypto';
+import { cmsRoles } from '../../shared/cms-contract';
 import { Database } from './database';
 
 export const digest = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -28,9 +29,10 @@ export function passwordOf(value: unknown): string {
   return value;
 }
 
-export function roleOf(value: unknown): 'ADMIN' | 'EDITOR' {
-  if (value !== 'ADMIN' && value !== 'EDITOR') invalid('role', '請選擇有效角色。');
-  return value;
+export function roleOf(value: unknown) {
+  const role = cmsRoles.find(role => role === value);
+  if (!role) invalid('role', '請選擇有效角色。');
+  return role;
 }
 
 export function appOrigin(): string {

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { canEditContent, canReadAllContent } from "../../../../shared/cms-contract";
 import {
   listMedia,
   uploadMedia,
@@ -59,6 +60,7 @@ export function MediaBrowser({
   onSelect?: (src: string, alt: string) => void;
 }) {
   const { user } = useCms();
+  const canEdit = canEditContent(user.role);
   const [revokeReason, setRevokeReason] = useState("");
   const scopeKey = JSON.stringify(scope);
   const resource = useResource(() => listMedia(scope), [scopeKey]);
@@ -90,7 +92,7 @@ export function MediaBrowser({
             placeholder="原始檔名"
           />
         </Field>
-        <Field label="上傳圖片（JPEG／PNG／WebP，10 MiB 內）">
+        {canEdit && <Field label="上傳圖片（JPEG／PNG／WebP，10 MiB 內）">
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
@@ -101,7 +103,7 @@ export function MediaBrowser({
               e.target.value = "";
             }}
           />
-        </Field>
+        </Field>}
       </div>
       {user.role === "ADMIN" && <Field label="緊急撤回原因（撤回後停止新的公開讀取）"><input value={revokeReason} onChange={event => setRevokeReason(event.target.value)} maxLength={2000} /></Field>}
       <ErrorNotice error={op.error} />
@@ -133,7 +135,7 @@ export function MediaBrowser({
                     resource.reload(); setSelected(undefined); op.setMessage("已停止新的公開圖片讀取，請一併處理內容引用與可控快取。");
                   });
                 }}>緊急撤回</button>}
-                {onSelect && !m.revokedAt && (
+                {canEdit && onSelect && !m.revokedAt && (
                   <button
                     type="button"
                     onClick={() => onSelect(mediaPath(m), m.originalName)}
@@ -141,7 +143,7 @@ export function MediaBrowser({
                     使用圖片
                   </button>
                 )}
-                <button
+                {canEdit && (user.role === 'ADMIN' || m.ownedByCurrentUser) && <button
                   type="button"
                   disabled={op.pending || m.visibility === "PUBLIC"}
                   onClick={() => {
@@ -154,7 +156,7 @@ export function MediaBrowser({
                   }}
                 >
                   刪除
-                </button>
+                </button>}
               </div>
             </article>
           ))}
@@ -220,13 +222,13 @@ export default function MediaManager() {
     <section>
       <h1>媒體管理</h1>
       <p className="admin-description">
-        先選擇圖片所屬範圍，再上傳或管理圖片。
+        {canEditContent(user.role) ? '先選擇圖片所屬範圍，再上傳或管理圖片。' : '選擇內容範圍後查看圖片與引用位置。'}
       </p>
       <ResourceState {...choices} retry={choices.reload}>
         <Field label="活動或分類範圍">
           <select value={scope} onChange={(e) => setScope(e.target.value)}>
             <option value="">請選擇範圍</option>
-            {user.role === 'ADMIN' && <><option value="overview:overview">系學會總覽</option><option value="site:home">首頁輪播</option></>}
+            {canReadAllContent(user.role) && <><option value="overview:overview">系學會總覽</option><option value="site:home">首頁輪播</option></>}
             <optgroup label="系學會部門">{choices.data?.departments.map(d => <option key={d.id} value={`department:${d.id}`}>{d.id}</option>)}</optgroup>
             <optgroup label="系隊">{choices.data?.teams.map(t => <option key={t.id} value={`team:${t.id}`}>{t.id}</option>)}</optgroup>
             <optgroup label="活動">

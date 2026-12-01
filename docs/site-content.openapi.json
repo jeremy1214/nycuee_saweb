@@ -3,7 +3,7 @@
   "info": {
     "title": "NYCU EE Site Content CMS",
     "version": "1.0.0",
-    "description": "Local implementation delivered 2026-11-10; validation and production deployment pending. All admin operations are ADMIN-only. Content kinds are atomically published. Detailed DTO and validation contract: site-content-cms-contract.md and shared/site-content.ts."
+    "description": "ADMIN and GLOBAL_EDITOR can edit site content drafts. ADMIN and REVIEWER can review and unpublish content. Content kinds are atomically published. See site-content-cms-contract.md and shared/site-content.ts for field details."
   },
   "paths": {
     "/api/v1/public/site-content": {
@@ -135,7 +135,8 @@
               ]
             }
           }
-        ]
+        ],
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR"
       }
     },
     "/api/v1/admin/site-content/{id}/revisions": {
@@ -233,7 +234,8 @@
               ]
             }
           }
-        ]
+        ],
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR"
       }
     },
     "/api/v1/admin/site-content/{id}/draft": {
@@ -355,7 +357,8 @@
               }
             }
           }
-        }
+        },
+        "x-required-role": "ADMIN or GLOBAL_EDITOR"
       }
     },
     "/api/v1/admin/site-content/{id}/submit": {
@@ -472,7 +475,8 @@
               }
             }
           }
-        }
+        },
+        "x-required-role": "ADMIN or GLOBAL_EDITOR"
       }
     },
     "/api/v1/admin/site-content/{id}/withdraw": {
@@ -589,7 +593,8 @@
               }
             }
           }
-        }
+        },
+        "x-required-role": "ADMIN or the original submitter with current edit access"
       }
     },
     "/api/v1/admin/site-content/{id}/publish": {
@@ -706,7 +711,8 @@
               }
             }
           }
-        }
+        },
+        "x-required-role": "ADMIN or REVIEWER"
       }
     },
     "/api/v1/admin/site-content/{id}/unpublish": {
@@ -823,7 +829,8 @@
               }
             }
           }
-        }
+        },
+        "x-required-role": "ADMIN or REVIEWER"
       }
     },
     "/api/v1/admin/site-content/{id}/reject": {
@@ -946,7 +953,8 @@
               }
             }
           }
-        }
+        },
+        "x-required-role": "ADMIN or REVIEWER"
       }
     },
     "/api/v1/admin/site-content/{id}/restore": {
@@ -1067,7 +1075,8 @@
               }
             }
           }
-        }
+        },
+        "x-required-role": "ADMIN or GLOBAL_EDITOR"
       }
     }
   },
@@ -1159,6 +1168,10 @@
                 "type": "null"
               }
             ]
+          },
+          "canWithdraw": {
+            "type": "boolean",
+            "description": "Whether the current user may withdraw the submitted working revision."
           }
         },
         "required": [

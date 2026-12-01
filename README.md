@@ -63,7 +63,7 @@ npm run dev
 
 - 密碼以 Argon2id 雜湊保存；Session 使用隨機識別值，資料庫僅保存其 SHA-256 雜湊，固定有效期限為 8 小時。重新登入會更換識別值，登出會刪除 Session 並清除 Cookie。
 - Cookie 使用 HttpOnly、SameSite=Lax 與 `/api` 路徑，正式 HTTPS 環境啟用 Secure。Session 及登入限速保存在 PostgreSQL，後端重啟不會清除登入狀態或限速紀錄。
-- 後端每次受保護請求都重新讀取帳號啟用狀態與角色。`ADMIN` 與已設定密碼的 `EDITOR` 都可登入；編輯者僅能讀取授權分類或指定活動，歷史版本也逐筆檢查分類。
+- 後端每次受保護請求都重新讀取帳號啟用狀態與角色。`EDITOR` 可編輯獲授權的部門、系隊、活動或分類。`GLOBAL_EDITOR` 可編輯全站草稿並送審，`REVIEWER` 可退回、發布及下架，`ADMIN` 可管理帳號與執行全部內容操作。
 - `SessionGuard` 檢查登入與寫入 CSRF，`AdminGuard` 限定管理員，`ContentScopeGuard`／`ContentAccess` 檢查活動與目的分類。管理帳號、授權、操作紀錄與聯絡收件匣僅限管理員。前端隱藏頁面不作為授權依據。
 - 登入限速為每 IP、每個固定的一分鐘區間最多 5 次；第 6 次回傳 429。錯誤帳密與停用帳號使用相同訊息。
 - 過期 Session 每 15 分鐘清理；到期當下即停止接受該 Session，不等待清理。
@@ -72,7 +72,7 @@ npm run dev
 | --- | --- |
 | `GET /api/v1/auth/csrf` | 取得綁定目前 Session 的 CSRF Token；未登入時建立短效匿名 Session |
 | `POST /api/v1/auth/login` | JSON `{ "username": "admin", "password": "admin" }`，成功回傳 `{ "user": { "id", "username", "role" } }` |
-| `GET /api/v1/auth/me` | 回傳目前使用者資料（ADMIN 或 EDITOR）；未登入或停用為 401 |
+| `GET /api/v1/auth/me` | 回傳目前使用者及其角色；未登入或停用為 401 |
 | `POST /api/v1/auth/logout` | 刪除目前 Session，回傳 `{ "ok": true }` |
 
 兩個 POST 都必須攜帶 `X-CSRF-Token`，值取自同一 Cookie Session 的 `csrf` 回應，並使用 JSON 請求。登入成功後請重新取得 Token。驗證回應禁止快取，密碼雜湊不會回傳至前端。
@@ -403,7 +403,7 @@ npm test -- --maxWorkers=1
 
 ## 系學會與系隊 CMS
 
-I-1 至 I-6 的模型、授權、版本、媒體、後台與公開 Provider 已接入。後台入口為 `/#/admin/eesa`、`/#/admin/teams`，總覽僅 ADMIN，編輯者依部門／系隊授權。詳見 [契約](docs/organization-cms-contract.md)、[API](docs/organization-cms.openapi.json)與[遠端切換／回復](docs/organization-cms-rollout.md)。
+I-1 至 I-6 的模型、授權、版本、媒體、後台與公開 Provider 已接入。後台入口為 `/#/admin/eesa`、`/#/admin/teams`。範圍編輯者依部門與系隊授權，全域編輯者可編輯各組織和總覽，審核者可審核全站內容。詳見 [契約](docs/organization-cms-contract.md)、[API](docs/organization-cms.openapi.json)與[遠端切換／回復](docs/organization-cms-rollout.md)。
 
 2026/11/03 已依使用者要求更新本機 Docker，套用 organization migration、匯入 14 份內容並將本機兩個來源切為 api；當時資料庫與公開 API 比對一致。可開啟 `http://localhost/#/admin/eesa` 或 `http://localhost/#/admin/teams` 使用真實後台。既有缺圖、空合照及待填資料保留預留表示。未完成測試套件或真實瀏覽器驗收；遠端尚未部署，不視為 I-7 完成。詳見 [計畫第 16、17 節](docs/admin-cms-plan.md)。
 

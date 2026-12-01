@@ -27,13 +27,13 @@ export type OrganizationContent = OverviewContent | DepartmentContent | TeamCont
 export interface PublicEesaContent { overview: OverviewContent | null; departments: DepartmentContent[] }
 export interface PublicTeamContent { teams: TeamContent[] }
 export interface OrganizationRevision { id: string; number: number; status: 'DRAFT' | 'SUBMITTED' | 'PUBLISHED'; content: OrganizationContent; rejectionNote: string | null; submittedAt: string | null; publishedAt: string | null }
-export interface OrganizationResource { id: string; version: number; publishedRevisionId: string | null; workingRevisionId: string | null; workingRevision: OrganizationRevision | null }
+export interface OrganizationResource { id: string; version: number; publishedRevisionId: string | null; workingRevisionId: string | null; workingRevision: OrganizationRevision | null; canWithdraw?: boolean }
 export interface ContentField { type: 'text' | 'number' | 'image' | 'object' | 'array' | 'choice'; label: string; fields?: Record<string, ContentField>; item?: ContentField; optional?: boolean; nullable?: boolean; choices?: string[] }
 const text = (label: string, extra: Partial<ContentField> = {}): ContentField => ({ type: 'text', label, ...extra });
 const image = (label: string, nullable = false): ContentField => ({ type: 'image', label, nullable });
 const object = (label: string, fields: Record<string, ContentField>, optional = false): ContentField => ({ type: 'object', label, fields, optional });
 const array = (label: string, item: ContentField, optional = false): ContentField => ({ type: 'array', label, item, optional });
-const order: ContentField = { type: 'number', label: '顯示順序（管理員）' };
+const order: ContentField = { type: 'number', label: '顯示順序' };
 export const organizationFields: Record<OrganizationKind, ContentField> = {
   overview: object('系學會總覽', { bannerImage: image('橫幅圖片'), bannerAlt: text('橫幅說明'), title: text('標題'), introduction: text('簡介'), departmentsTitle: text('部門區標題'), departmentsDescription: text('部門區說明'), presidentTitle: text('會長區標題'), presidentMessage: text('會長訊息') }),
   department: object('部門', { id: text('識別值'), order, title: text('部門名稱'), nameEn: text('英文名稱'), cardDescription: text('入口摘要'), cardImage: image('入口圖片'), bannerImage: image('橫幅圖片'), groupPhotoImage: image('部門合照'), introParagraphs: array('介紹段落', text('段落')), memberDescription: text('部員介紹'), extraSidebarItems: array('額外側欄', object('連結', { label: text('名稱'), to: text('站內網址', { optional: true }) })), activities: array('部門活動', object('活動', { slug: text('活動識別值'), name: text('活動名稱'), image: image('主圖'), detailImages: array('詳細圖片', image('圖片'), true), description: array('介紹段落', text('段落')) })), skills: object('學習能力', { mainTitle: text('主標題'), subTitle: text('副標題'), items: array('能力', object('能力', { title: text('標題'), content: text('說明') })) }, true), experiences: array('體驗談', object('體驗談', { id: text('識別值'), title: text('標題'), images: array('圖片', image('圖片')), content: array('段落', text('段落')) }), true) }),

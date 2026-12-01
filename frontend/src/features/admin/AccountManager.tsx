@@ -13,7 +13,7 @@ import {
   changePassword,
 } from "./cmsApi";
 import type { AccountDto, GrantsDto } from "./cmsApi";
-import type { PasswordTokenLinkDto } from "../../../../shared/cms-contract";
+import { cmsRoleLabels, cmsRoles, type CmsRole, type PasswordTokenLinkDto } from "../../../../shared/cms-contract";
 import {
   useResource,
   ResourceState,
@@ -72,8 +72,8 @@ export default function AccountManager() {
     teamIds: [],
   });
   const [username, setUsername] = useState("");
-  const [role, setRole] = useState("EDITOR");
-  const [token, setToken] = useState<PasswordTokenLinkDto>();
+  const [role, setRole] = useState<CmsRole>("EDITOR");
+  const [token, setToken] = useState<{ link: PasswordTokenLinkDto; accountId?: string }>();
   const op = useOperation();
   const { user, expired } = useCms();
   async function select(a: AccountDto) {
@@ -97,7 +97,7 @@ export default function AccountManager() {
     <section>
       <h1>帳號與授權</h1>
       <p className="admin-description">
-        建立帳號後交付啟用連結，並指定分類或活動的編輯範圍。
+        建立帳號後交付啟用連結。範圍編輯者可按部門、系隊、分類或活動授權。
       </p>
       <ErrorNotice
         error={op.error}
@@ -107,7 +107,9 @@ export default function AccountManager() {
         }}
       />
       <p role="status">{op.message}</p>
-      {token && <TokenLink value={token} close={() => setToken(undefined)} />}
+      {token && !token.accountId && (
+        <TokenLink value={token.link} close={() => setToken(undefined)} />
+      )}
       <section className="cms-panel">
         <h2>建立帳號</h2>
         <form
@@ -116,7 +118,7 @@ export default function AccountManager() {
             e.preventDefault();
             void op.run(async () => {
               const result = await createAccount(username.trim(), role);
-              setToken(result.activation);
+              setToken({ link: result.activation });
               setUsername("");
               resource.reload();
             });
@@ -131,9 +133,8 @@ export default function AccountManager() {
             />
           </Field>
           <Field label="新帳號角色">
-            <select value={role} onChange={(e) => setRole(e.target.value)}>
-              <option value="EDITOR">編輯者</option>
-              <option value="ADMIN">管理員</option>
+            <select value={role} onChange={(e) => setRole(e.target.value as CmsRole)}>
+              {cmsRoles.map(role => <option value={role} key={role}>{cmsRoleLabels[role]}</option>)}
             </select>
           </Field>
           <button className="admin-button" disabled={op.pending}>
@@ -148,7 +149,7 @@ export default function AccountManager() {
               <div>
                 <strong>{a.username}</strong>
                 <p>
-                  {a.role === "ADMIN" ? "管理員" : "編輯者"} ·{" "}
+                  {cmsRoleLabels[a.role]} ·{" "}
                   {a.enabled ? "啟用中" : "已停用"} ·{" "}
                   {a.hasPassword ? "已設定密碼" : "待啟用"} ·{" "}
                   {a.googleLinked ? "Google 已綁定" : "Google 未綁定"}
@@ -178,8 +179,7 @@ export default function AccountManager() {
                       })
                     }
                   >
-                    <option value="EDITOR">編輯者</option>
-                    <option value="ADMIN">管理員</option>
+                    {cmsRoles.map(role => <option value={role} key={role}>{cmsRoleLabels[role]}</option>)}
                   </select>
                 </Field>
                 <label className="cms-check">
@@ -204,6 +204,7 @@ export default function AccountManager() {
               >
                 儲存帳號設定
               </button>
+              {selected.role === 'EDITOR' && <>
               <h3>分類授權</h3>
               <div
                 className="cms-check-grid"
@@ -243,7 +244,6 @@ export default function AccountManager() {
                   </label>
                 ))}
               </div>
-              <div className="cms-toolbar">
                 <button
                   onClick={() =>
                     void op.run(async () => {
@@ -254,17 +254,18 @@ export default function AccountManager() {
                 >
                   儲存授權範圍
                 </button>
+              </>}
+              <div className="cms-toolbar">
                 <button
                   onClick={() =>
-                    void op.run(async () =>
-                      setToken(
-                        await issueToken(
-                          selected.id,
-                          selected.version,
-                          selected.hasPassword ? "RESET" : "ACTIVATE",
-                        ),
-                      ),
-                    )
+                    void op.run(async () => {
+                      const link = await issueToken(
+                        selected.id,
+                        selected.version,
+                        selected.hasPassword ? "RESET" : "ACTIVATE",
+                      );
+                      setToken({ link, accountId: selected.id });
+                    })
                   }
                 >
                   {selected.hasPassword
@@ -272,6 +273,13 @@ export default function AccountManager() {
                     : "重新產生啟用連結"}
                 </button>
               </div>
+              {token?.accountId === selected.id && (
+                <TokenLink
+                  key={token.link.url}
+                  value={token.link}
+                  close={() => setToken(undefined)}
+                />
+              )}
             </fieldset>
           </section>
         )}
@@ -313,12 +321,10 @@ export function SetPassword() {
             });
           }}
         >
-          <Field label="新密碼（12–1024 字元）">
+          <Field label="新密碼">
             <input
               type="password"
               autoComplete="new-password"
-              minLength={12}
-              maxLength={1024}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -358,7 +364,7 @@ export function Profile() {
       <h1>我的帳號</h1>
       <div className="cms-panel">
         <h2>{user.username}</h2>
-        <p>{user.role === "ADMIN" ? "管理員" : "編輯者"}</p>
+        <p>{cmsRoleLabels[user.role]}</p>
         <p>
           {params.get("linked") === "1"
             ? "Google 綁定已完成。"
@@ -393,7 +399,7 @@ export function Profile() {
         <p>變更後會登出所有裝置，請使用新密碼重新登入。</p>
         <fieldset disabled={passwordOp.pending}>
           <Field label="目前密碼"><input type="password" autoComplete="current-password" required
-            maxLength={1024} value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} /></Field>
+            value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} /></Field>
           <Field label="新密碼（12–1024 字元）"><input type="password" autoComplete="new-password" required
             minLength={12} maxLength={1024} value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
           <Field label="確認新密碼"><input type="password" autoComplete="new-password" required

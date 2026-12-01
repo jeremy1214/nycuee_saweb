@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { flushSync } from "react-dom";
+import { canEditContent, canReviewContent } from "../../../../shared/cms-contract";
 import {
   Link,
   useNavigate,
@@ -112,22 +113,22 @@ export function ActivityPreview({
     </div>
   );
 }
-export default function ActivityEditor() {
+export default function ActivityEditor({ newActivity = false }: { newActivity?: boolean }) {
   const { id } = useParams();
   const [params] = useSearchParams();
-  const isNew = id === "new";
+  const isNew = newActivity || id === 'new';
   const resource = useResource(
     async () => ({
       categories: (await listCategories()).items,
       record: isNew ? undefined : await loadActivity(id!),
     }),
-    [id],
+    [id, isNew],
   );
   return (
     <ResourceState {...resource} retry={resource.reload}>
       {resource.data && (
         <ActivityForm
-          key={id}
+          key={id ?? "new"}
           initial={resource.data.record}
           categories={resource.data.categories}
           defaultCategory={params.get("category") ?? ""}
@@ -172,6 +173,8 @@ function ActivityForm({
   const dirty =
     JSON.stringify(content) !== saved || (!record && id !== savedId);
   const readonly = record?.activity.workingRevision?.status === "SUBMITTED";
+  const canEdit = canEditContent(user.role);
+  const canReview = canReviewContent(user.role);
   const scope: MediaScope = record
     ? { activityId: id }
     : { categoryId: content.categoryId };
@@ -321,7 +324,7 @@ function ActivityForm({
                 : "尚未建立"}
         </span>
         <div className="cms-toolbar">
-          {!readonly && (
+          {canEdit && !readonly && (
             <button
               type="button"
               className="admin-button"
@@ -349,9 +352,9 @@ function ActivityForm({
                 });
             }}
           >
-            {preview || historyPreview ? "返回編輯" : "預覽"}
+            {preview || historyPreview ? (canEdit ? "返回編輯" : "返回內容") : "預覽"}
           </button>
-          {!readonly && (
+          {canEdit && !readonly && (
             <button
               type="button"
               disabled={op.pending}
@@ -360,7 +363,7 @@ function ActivityForm({
               儲存並送審
             </button>
           )}
-          {readonly && (
+          {record?.activity.canWithdraw && (
             <button
               type="button"
               disabled={op.pending}
@@ -369,7 +372,7 @@ function ActivityForm({
               撤回送審
             </button>
           )}
-          {readonly && user.role === "ADMIN" && (
+          {readonly && canReview && (
             <button
               type="button"
               className="admin-button"
@@ -451,7 +454,7 @@ function ActivityForm({
             ))}
           </nav>
           <form ref={formRef} onSubmit={(e) => e.preventDefault()}>
-            <fieldset disabled={readonly || op.pending}>
+            <fieldset disabled={!canEdit || readonly || op.pending}>
               {section === "basic" && (
                 <div className="cms-panel">
                   <h2>基本資料</h2>
@@ -757,7 +760,7 @@ function ActivityForm({
           </form>
         </>
       )}
-      {readonly && user.role === "ADMIN" && (
+      {readonly && canReview && (
         <section className="cms-panel">
           <h2>退回修改</h2>
           <Field label="退回原因">
@@ -780,7 +783,7 @@ function ActivityForm({
         <section className="cms-panel">
           <div className="cms-toolbar">
             <h2>歷史版本</h2>
-            {user.role === "ADMIN" && record.activity.publishedRevisionId && (
+            {canReview && record.activity.publishedRevisionId && (
               <button
                 type="button"
                 disabled={op.pending || dirty}
@@ -820,7 +823,7 @@ function ActivityForm({
                   >
                     預覽版本 {v.number}
                   </button>
-                  <button
+                  {canEdit && <button
                     type="button"
                     disabled={
                       op.pending || !!record.activity.workingRevisionId || dirty
@@ -832,7 +835,7 @@ function ActivityForm({
                     }
                   >
                     還原為新草稿
-                  </button>
+                  </button>}
                 </div>
               </li>
             ))}

@@ -3,6 +3,7 @@ import {
   Injectable, NotFoundException, Param, Req, UnauthorizedException, UseGuards,
 } from '@nestjs/common';
 import { Prisma, ActivityRevision } from '@prisma/client';
+import { canEditContent, canReadAllContent, canReviewContent, canWithdrawSubmission, type CmsRole } from '../../shared/cms-contract';
 import { AuthRequest, SessionGuard } from './auth';
 import { Database } from './database';
 import type { OrganizationKind } from '../../shared/organization-content';
@@ -27,8 +28,30 @@ export class ContentAccess {
     return user;
   }
 
+  requireEditor(role: CmsRole) {
+    if (!canEditContent(role)) throw new ForbiddenException('此帳號沒有內容編輯權限。');
+  }
+
+  requireWorkflow(
+    user: { id: string; role: CmsRole }, command: string,
+    working?: { status: string; submittedById?: string | null } | null,
+  ) {
+    if (['reject', 'publish', 'unpublish'].includes(command)) {
+      if (!canReviewContent(user.role)) throw new ForbiddenException('此帳號沒有內容審核權限。');
+    } else {
+      this.requireEditor(user.role);
+      if (command === 'withdraw' && working?.status === 'SUBMITTED' && !canWithdrawSubmission(user, working)) {
+        throw new ForbiddenException('只有原送審人或管理員可以撤回。');
+      }
+    }
+  }
+
+  requireSiteContent(role: CmsRole) {
+    if (!canReadAllContent(role)) throw new ForbiddenException('此帳號沒有全站內容權限。');
+  }
+
   organization(scope: ContentScope, kind: OrganizationKind, id: string) {
-    return scope.role === 'ADMIN' || (kind === 'department' && scope.departmentGrants.some(g => g.departmentId === id))
+    return canReadAllContent(scope.role) || (kind === 'department' && scope.departmentGrants.some(g => g.departmentId === id))
       || (kind === 'team' && scope.teamGrants.some(g => g.teamId === id));
   }
   requireOrganization(scope: ContentScope, kind: OrganizationKind, id: string) {
@@ -36,11 +59,11 @@ export class ContentAccess {
   }
 
   category(scope: ContentScope, categoryId: string) {
-    return scope.role === 'ADMIN' || scope.categoryGrants.some(grant => grant.categoryId === categoryId);
+    return canReadAllContent(scope.role) || scope.categoryGrants.some(grant => grant.categoryId === categoryId);
   }
 
   revision(scope: ContentScope, revision: ActivityRevision) {
-    return scope.role === 'ADMIN' || scope.activityGrants.some(grant => grant.activityId === revision.activityId)
+    return scope.activityGrants.some(grant => grant.activityId === revision.activityId)
       || this.category(scope, revision.categoryId);
   }
 
@@ -50,7 +73,7 @@ export class ContentAccess {
 
   private currentActivity(scope: ContentScope, activity: ScopedActivity) {
     const categoryId = this.activityCategory(activity);
-    return scope.role === 'ADMIN' || scope.activityGrants.some(grant => grant.activityId === activity.id)
+    return canReadAllContent(scope.role) || scope.activityGrants.some(grant => grant.activityId === activity.id)
       || !!(categoryId && this.category(scope, categoryId));
   }
 
@@ -96,7 +119,7 @@ export class ContentAccess {
     else if (media.overviewId) this.requireOrganization(scope, 'overview', media.overviewId);
     else if (media.departmentId) this.requireOrganization(scope, 'department', media.departmentId);
     else if (media.teamId) this.requireOrganization(scope, 'team', media.teamId);
-    else if (media.siteContentId) { if (scope.role !== 'ADMIN') throw new ForbiddenException('全站圖片僅限管理員。'); }
+    else if (media.siteContentId) this.requireSiteContent(scope.role);
     else throw new ForbiddenException('圖片缺少有效授權範圍。');
     return media;
   }
@@ -143,6 +166,7 @@ export class AdminContentReadService {
       id: activity.id, version: activity.version,
       publishedRevisionId: published?.id ?? null, workingRevisionId: working?.id ?? null,
       workingRevision: working ? revisionDto(working) : null,
+      canWithdraw: canWithdrawSubmission(scope, working),
     };
   }
 

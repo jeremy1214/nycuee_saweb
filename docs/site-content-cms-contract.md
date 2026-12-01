@@ -4,13 +4,13 @@
 
 ## 發布單位與權限
 
-| 識別值 | 一次發布的內容 | 後台入口 | 角色 |
-|---|---|---|---|
-| home | 探索文案、站內連結、有順序的輪播圖片、替代文字、裁切位置與文字 | `/#/admin/site-content/home` | ADMIN |
-| resources | 分類、預設分類及全部頁面、連結、流程／清單區塊 | `/#/admin/site-content/resources` | ADMIN |
-| settings | 機構、信箱、辦公室、官方網站／公告與三種社群連結 | `/#/admin/site-content/settings` | ADMIN |
+| 識別值 | 一次發布的內容 | 後台入口 |
+|---|---|---|
+| home | 探索文案、站內連結、有順序的輪播圖片、替代文字、裁切位置與文字 | `/#/admin/site-content/home` |
+| resources | 分類、預設分類及全部頁面、連結、流程／清單區塊 | `/#/admin/site-content/resources` |
+| settings | 機構、信箱、辦公室、官方網站／公告與三種社群連結 | `/#/admin/site-content/settings` |
 
-EDITOR 沒有這三組資源及圖片的權限；第一版不擴張編輯者全站權限。ADMIN 可送審及發布，允許同一管理員完成兩個步驟，沒有強制雙人審核。所有寫入要求 Session、CSRF，交易內重讀帳號啟用狀態與 ADMIN 角色。UI、Node 共用 `shared/site-content.ts`；資源沿用抽到 `shared/resource-content.ts` 的原驗證器與型別。
+`GLOBAL_EDITOR` 可編輯草稿、還原及送審。`REVIEWER` 可讀取、退回、發布及下架。`ADMIN` 保留全部操作。所有寫入要求 Session、CSRF，交易內重讀啟用狀態與角色。撤回限原送審人及管理員，資源回傳 `canWithdraw`。前後端共用 `shared/site-content.ts` 的型別與驗證器。
 
 `SiteContent` 的 version 與公開／工作指標獨立。每個指標以複合外鍵限定同一資源，版本序號唯一。草稿儲存不切公開指標，送審凍結，撤回／退回才能再改；發布只接受送審版本，在 Serializable 交易驗證內容與圖片、切換公開指標及寫操作紀錄。下架清空公開指標，歷史保留；還原建立新草稿，有工作版本時拒絕。所有流程帶目前 version，過時回 409。
 
@@ -22,7 +22,7 @@ EDITOR 沒有這三組資源及圖片的權限；第一版不擴張編輯者全�
 |---|---|
 | GET `/public/site-content` | 一致快照 `{home, resources, settings}`，各組未匯入／下架回 null，只讀公開且 PUBLISHED 的版本 |
 | GET `/admin/site-content/:id` | 資源 version、公開版本、工作版本及最新歷史版本，供下架後繼續編輯 |
-| GET `/admin/site-content/:id/revisions` | `{items}`，依序號遞減；僅 ADMIN |
+| GET `/admin/site-content/:id/revisions` | `{items}`，依序號遞減 |
 | PUT `/admin/site-content/:id/draft` | `{version, content}`，200 回更新後資源 |
 | POST `/admin/site-content/:id/submit`、`withdraw`、`publish`、`unpublish` | `{version}`，200 回更新後資源 |
 | POST `/admin/site-content/:id/reject` | `{version, reason}`，原因 1–2000 字 |

@@ -3,7 +3,7 @@
   "info": {
     "title": "NYCU EE Organization CMS",
     "version": "1.0.0",
-    "description": "Implementation added without running tests, build verification, browser acceptance or migrations. Extends the existing account/media contract. Lists are scope filtered; order is ADMIN-only and is published with the content version. Management responses use Cache-Control: no-store."
+    "description": "Organization content lists are scope filtered. ADMIN and GLOBAL_EDITOR can edit display order in a draft. REVIEWER can review submissions and unpublish content. Management responses use Cache-Control: no-store."
   },
   "servers": [
     {
@@ -175,7 +175,7 @@
       "get": {
         "operationId": "getOverviewResource",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR",
         "security": [
           {
             "Session": []
@@ -259,7 +259,7 @@
       "get": {
         "operationId": "listOverviewRevisions",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR",
         "security": [
           {
             "Session": []
@@ -356,7 +356,7 @@
       "get": {
         "operationId": "previewOverview",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR",
         "security": [
           {
             "Session": []
@@ -440,7 +440,7 @@
       "put": {
         "operationId": "saveOverviewDraft",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN or GLOBAL_EDITOR",
         "security": [
           {
             "Session": []
@@ -558,7 +558,7 @@
       "post": {
         "operationId": "submitOverview",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN or GLOBAL_EDITOR",
         "security": [
           {
             "Session": []
@@ -672,7 +672,7 @@
       "post": {
         "operationId": "withdrawOverview",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN or the original submitter with current edit access",
         "security": [
           {
             "Session": []
@@ -786,7 +786,7 @@
       "post": {
         "operationId": "rejectOverview",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN or REVIEWER",
         "security": [
           {
             "Session": []
@@ -906,7 +906,7 @@
       "post": {
         "operationId": "publishOverview",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN or REVIEWER",
         "security": [
           {
             "Session": []
@@ -1020,7 +1020,7 @@
       "post": {
         "operationId": "unpublishOverview",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN or REVIEWER",
         "security": [
           {
             "Session": []
@@ -1134,7 +1134,7 @@
       "post": {
         "operationId": "restoreOverview",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN or GLOBAL_EDITOR",
         "security": [
           {
             "Session": []
@@ -1252,7 +1252,7 @@
       "get": {
         "operationId": "listDepartmentResources",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN_OR_ASSIGNED_EDITOR",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR or scoped EDITOR",
         "security": [
           {
             "Session": []
@@ -1349,7 +1349,7 @@
       "get": {
         "operationId": "getDepartmentResource",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN_OR_ASSIGNED_EDITOR",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR or scoped EDITOR",
         "security": [
           {
             "Session": []
@@ -1443,7 +1443,7 @@
       "get": {
         "operationId": "listDepartmentRevisions",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN_OR_ASSIGNED_EDITOR",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR or scoped EDITOR",
         "security": [
           {
             "Session": []
@@ -1550,7 +1550,7 @@
       "get": {
         "operationId": "previewDepartment",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN_OR_ASSIGNED_EDITOR",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR or scoped EDITOR",
         "security": [
           {
             "Session": []
@@ -1644,7 +1644,7 @@
       "put": {
         "operationId": "saveDepartmentDraft",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN_OR_ASSIGNED_EDITOR",
+        "x-required-role": "ADMIN or GLOBAL_EDITOR or scoped EDITOR",
         "security": [
           {
             "Session": []
@@ -1770,7 +1770,7 @@
       "post": {
         "operationId": "submitDepartment",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN_OR_ASSIGNED_EDITOR",
+        "x-required-role": "ADMIN or GLOBAL_EDITOR or scoped EDITOR",
         "security": [
           {
             "Session": []
@@ -1892,7 +1892,7 @@
       "post": {
         "operationId": "withdrawDepartment",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN_OR_ASSIGNED_EDITOR",
+        "x-required-role": "ADMIN or the original submitter with current edit access",
         "security": [
           {
             "Session": []
@@ -2014,7 +2014,7 @@
       "post": {
         "operationId": "rejectDepartment",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN or REVIEWER",
         "security": [
           {
             "Session": []
@@ -2142,7 +2142,7 @@
       "post": {
         "operationId": "publishDepartment",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN or REVIEWER",
         "security": [
           {
             "Session": []
@@ -2264,7 +2264,7 @@
       "post": {
         "operationId": "unpublishDepartment",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN or REVIEWER",
         "security": [
           {
             "Session": []
@@ -2386,7 +2386,7 @@
       "post": {
         "operationId": "restoreDepartment",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN_OR_ASSIGNED_EDITOR",
+        "x-required-role": "ADMIN or GLOBAL_EDITOR or scoped EDITOR",
         "security": [
           {
             "Session": []
@@ -2512,7 +2512,7 @@
       "get": {
         "operationId": "listTeamResources",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN_OR_ASSIGNED_EDITOR",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR or scoped EDITOR",
         "security": [
           {
             "Session": []
@@ -2609,7 +2609,7 @@
       "get": {
         "operationId": "getTeamResource",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN_OR_ASSIGNED_EDITOR",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR or scoped EDITOR",
         "security": [
           {
             "Session": []
@@ -2703,7 +2703,7 @@
       "get": {
         "operationId": "listTeamRevisions",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN_OR_ASSIGNED_EDITOR",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR or scoped EDITOR",
         "security": [
           {
             "Session": []
@@ -2810,7 +2810,7 @@
       "get": {
         "operationId": "previewTeam",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN_OR_ASSIGNED_EDITOR",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR or scoped EDITOR",
         "security": [
           {
             "Session": []
@@ -2904,7 +2904,7 @@
       "put": {
         "operationId": "saveTeamDraft",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN_OR_ASSIGNED_EDITOR",
+        "x-required-role": "ADMIN or GLOBAL_EDITOR or scoped EDITOR",
         "security": [
           {
             "Session": []
@@ -3030,7 +3030,7 @@
       "post": {
         "operationId": "submitTeam",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN_OR_ASSIGNED_EDITOR",
+        "x-required-role": "ADMIN or GLOBAL_EDITOR or scoped EDITOR",
         "security": [
           {
             "Session": []
@@ -3152,7 +3152,7 @@
       "post": {
         "operationId": "withdrawTeam",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN_OR_ASSIGNED_EDITOR",
+        "x-required-role": "ADMIN or the original submitter with current edit access",
         "security": [
           {
             "Session": []
@@ -3274,7 +3274,7 @@
       "post": {
         "operationId": "rejectTeam",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN or REVIEWER",
         "security": [
           {
             "Session": []
@@ -3402,7 +3402,7 @@
       "post": {
         "operationId": "publishTeam",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN or REVIEWER",
         "security": [
           {
             "Session": []
@@ -3524,7 +3524,7 @@
       "post": {
         "operationId": "unpublishTeam",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN or REVIEWER",
         "security": [
           {
             "Session": []
@@ -3646,7 +3646,7 @@
       "post": {
         "operationId": "restoreTeam",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN_OR_ASSIGNED_EDITOR",
+        "x-required-role": "ADMIN or GLOBAL_EDITOR or scoped EDITOR",
         "security": [
           {
             "Session": []
@@ -3772,7 +3772,7 @@
       "get": {
         "operationId": "getReadableMediaReferences",
         "x-implementation-status": "implemented-unverified",
-        "x-required-role": "ADMIN_OR_ASSIGNED_EDITOR",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR or scoped EDITOR",
         "security": [
           {
             "Session": []
@@ -4634,6 +4634,10 @@
                 "type": "null"
               }
             ]
+          },
+          "canWithdraw": {
+            "type": "boolean",
+            "description": "Whether the current user may withdraw the submitted working revision."
           }
         }
       },
@@ -4753,6 +4757,10 @@
                 "type": "null"
               }
             ]
+          },
+          "canWithdraw": {
+            "type": "boolean",
+            "description": "Whether the current user may withdraw the submitted working revision."
           }
         }
       },
@@ -4872,6 +4880,10 @@
                 "type": "null"
               }
             ]
+          },
+          "canWithdraw": {
+            "type": "boolean",
+            "description": "Whether the current user may withdraw the submitted working revision."
           }
         }
       }

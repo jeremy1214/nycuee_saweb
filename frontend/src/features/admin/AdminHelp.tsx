@@ -1,8 +1,18 @@
 import { Link } from "react-router-dom";
+import { canEditAllContent, canEditContent, canReviewContent } from "../../../../shared/cms-contract";
 import { useCms } from "./cmsUi";
 
 export function AdminHelp() {
   const { user } = useCms();
+  if (!canEditContent(user.role)) {
+    return (
+      <section className="cms-help" aria-labelledby="cms-help-title">
+        <h1 id="cms-help-title">新手指南（Help）</h1>
+        <p>從「工作總覽」的「待審項目」開啟送審版本。預覽內容後，可發布或填寫原因退回。已發布的內容可在管理頁下架。</p>
+        <Link className="admin-action-link" to="/admin">前往工作總覽</Link>
+      </section>
+    );
+  }
 
   return (
     <section className="cms-help" aria-labelledby="cms-help-title">
@@ -23,7 +33,7 @@ export function AdminHelp() {
             <Link className="admin-action-link" to="/admin/activities">前往活動管理</Link>
             <Link className="admin-action-link" to="/admin/eesa">前往系學會管理</Link>
             <Link className="admin-action-link" to="/admin/teams">前往系隊管理</Link>
-            {user.role === "ADMIN" && (
+            {canEditAllContent(user.role) && (
               <Link className="admin-action-link" to="/admin/eesa/overview">編輯系學會總覽</Link>
             )}
           </div>
@@ -40,7 +50,7 @@ export function AdminHelp() {
             <strong>系隊</strong>可在「練習時間」更新時段，或在「聯絡與入隊」更新聯絡資訊。
             要改隊伍介紹時，請到「介紹與圖片」修改「介紹段落」。
           </p>
-          {user.role === "ADMIN" && (
+          {canEditAllContent(user.role) && (
             <p>
               <strong>系學會總覽</strong>可在「橫幅與簡介」修改「簡介」，或在「會長訊息」更新會長的文字。
             </p>
@@ -57,7 +67,7 @@ export function AdminHelp() {
             活動請點「儲存並送審」。系學會與系隊請先點「儲存草稿」，等畫面出現「草稿已儲存。」再點「送審」。
             若內容被退回，從「工作總覽」的「退回提醒」開啟該項目，查看原因後修改，再依同樣的方式送審。
           </p>
-          {user.role === "ADMIN" && (
+          {canReviewContent(user.role) && (
             <>
               <h3>管理員如何發布</h3>
               <p>

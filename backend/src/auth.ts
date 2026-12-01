@@ -110,7 +110,7 @@ export class AuthService implements OnModuleInit {
     const input = body as { username?: unknown; password?: unknown } | null;
     if (!input || typeof input.username !== 'string' || typeof input.password !== 'string'
       || !input.username.length || input.username.length > 100
-      || !input.password.length || input.password.length > 1024) {
+      || !input.password.length) {
       throw new UnauthorizedException('帳號或密碼不正確。');
     }
     const user = await this.db.user.findUnique({ where: { username: input.username } });

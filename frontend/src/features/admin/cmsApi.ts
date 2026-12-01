@@ -28,6 +28,7 @@ export interface AdminActivity {
   publishedRevisionId: string | null;
   workingRevisionId: string | null;
   workingRevision: Revision | null;
+  canWithdraw?: boolean;
 }
 export interface Category extends ActivityCategoryOption {
   version: number;

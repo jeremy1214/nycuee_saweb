@@ -15,6 +15,7 @@ import { visitOrganizationImages, type OrganizationContent, type OrganizationKin
 import { organizationStore } from './organization-store';
 import { readOrganizationLegacy } from './organization-legacy';
 import type { ActivityContent } from '../../shared/activity-content';
+import { canReadAllContent } from '../../shared/cms-contract';
 import { AuthRequest, SessionGuard } from './auth';
 import { ContentAccess, ContentScope } from './content-access';
 import { Database } from './database';
@@ -24,10 +25,11 @@ import { normalizeImage } from './normalize-image';
 interface Upload { buffer: Buffer; originalname: string }
 interface Scope { activityId?: string; categoryId?: string; overviewId?: string; departmentId?: string; teamId?: string; siteContentId?: string }
 const mediaRoot = () => resolve(process.env.MEDIA_ROOT || resolve(process.cwd(), 'media'));
-const dto = (m: Media) => ({
+const dto = (m: Media, userId: string) => ({
   revokedAt: m.revokedAt?.toISOString() ?? null,
   id: m.id, originalName: m.originalName, mimeType: m.mimeType, byteSize: m.byteSize,
   width: m.width, height: m.height, visibility: m.visibility, createdAt: m.createdAt.toISOString(),
+  ownedByCurrentUser: m.uploadedById === userId,
   ...Object.fromEntries(['activityId', 'categoryId', 'overviewId', 'departmentId', 'teamId', 'siteContentId'].flatMap(key => { const value = m[key as keyof Media]; return value ? [[key, value]] : []; })),
 });
 const managedId = (src: string) => {
@@ -69,9 +71,10 @@ export class MediaService {
     return { [key]: value };
   }
 
-  private async authorize(tx: Prisma.TransactionClient, user: ContentScope, scope: Scope) {
+  private async authorize(tx: Prisma.TransactionClient, user: ContentScope, scope: Scope, edit = false) {
+    if (edit) this.access.requireEditor(user.role);
     if (scope.siteContentId) {
-      if (user.role !== 'ADMIN') throw new ForbiddenException('全站圖片僅限管理員。');
+      this.access.requireSiteContent(user.role);
       if (!await tx.siteContent.findUnique({ where: { id: scope.siteContentId } })) throw new NotFoundException('找不到此全站內容。');
     } else if (scope.activityId) await this.access.requireCurrentActivity(tx, user, scope.activityId);
     else if (scope.overviewId || scope.departmentId || scope.teamId) {
@@ -91,7 +94,7 @@ export class MediaService {
       const user = await this.access.scope(tx, userId);
       await this.authorize(tx, user, scope);
       const items = await tx.media.findMany({ where: scope, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] });
-      return { items: items.map(dto) };
+      return { items: items.map(item => dto(item, userId)) };
     }, { isolationLevel: 'RepeatableRead' });
   }
 
@@ -99,7 +102,7 @@ export class MediaService {
     const scope = this.scope(input);
     if (!file?.buffer?.length || file.buffer.length > 10 * 1024 * 1024) throw new BadRequestException('請上傳 10 MiB 以內的圖片。');
     // Recheck the scope after decoding, immediately before recording the upload.
-    await this.db.$transaction(async tx => this.authorize(tx, await this.access.scope(tx, userId), scope));
+    await this.db.$transaction(async tx => this.authorize(tx, await this.access.scope(tx, userId), scope, true));
     const { data: buffer, width, height } = await normalizeImage(file.buffer);
     const storageKey = `${secret()}.webp`;
     const path = resolve(mediaRoot(), storageKey);
@@ -112,7 +115,7 @@ export class MediaService {
       finally { await handle.close(); }
       return await serializable(this.db, async tx => {
         const user = await this.access.scope(tx, userId);
-        await this.authorize(tx, user, scope);
+        await this.authorize(tx, user, scope, true);
         const media = await tx.media.create({ data: {
           ...scope, storageKey, originalName: basename(file.originalname).replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 255) || 'image',
           mimeType: 'image/webp', byteSize: buffer.length, width, height,
@@ -120,7 +123,7 @@ export class MediaService {
         } });
         await tx.auditEntry.create({ data: { actorId: userId, action: 'media.uploaded', entityType: 'Media', entityId: media.id,
           details: { ...scope, width, height, byteSize: buffer.length } } });
-        return dto(media);
+        return dto(media, userId);
       });
     } catch (error) {
       if (created) await unlink(path).catch(() => undefined);
@@ -146,7 +149,7 @@ export class MediaService {
         const href = group.kind === 'overview' ? '/admin/eesa/overview' : group.kind === 'department' ? `/admin/eesa/departments/${ref.revision.resourceId}` : `/admin/teams/${ref.revision.resourceId}`;
         items.push({ entityType: group.kind, entityId: ref.revision.resourceId, title: content.title ?? content.name ?? ref.revision.resourceId, number: ref.revision.number, path: ref.path, href });
       }
-      if (user.role === 'ADMIN') for (const ref of await tx.siteContentMediaReference.findMany({ where: { mediaId: id }, include: { revision: true } })) {
+      if (canReadAllContent(user.role)) for (const ref of await tx.siteContentMediaReference.findMany({ where: { mediaId: id }, include: { revision: true } })) {
         items.push({ entityType: 'SiteContent', entityId: ref.revision.resourceId, title: ref.revision.resourceId, number: ref.revision.number, path: ref.path, href: `/admin/site-content/${ref.revision.resourceId}` });
       }
       return { items };
@@ -156,6 +159,7 @@ export class MediaService {
   async remove(userId: string, id: string) {
     const removed = await serializable(this.db, async tx => {
       const user = await this.access.scope(tx, userId);
+      this.access.requireEditor(user.role);
       const media = await this.access.requireMedia(tx, user, id);
       if (user.role !== 'ADMIN' && media.uploadedById !== userId) throw new ForbiddenException('只能刪除自己上傳的圖片。');
       if (media.visibility === 'PUBLIC' || await tx.siteContentMediaReference.count({ where: { mediaId: id } }) || await tx.mediaReference.count({ where: { mediaId: id } })

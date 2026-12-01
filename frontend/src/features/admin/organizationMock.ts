@@ -1,9 +1,9 @@
 import rawEesa from 'virtual:legacy-eesa-content';
 import rawTeams from 'virtual:legacy-team-content';
 import { parsePublicEesa, parsePublicTeams, parseOrganization, visitOrganizationImages, type OrganizationKind, type OrganizationResource, type OrganizationRevision, type OrganizationContent, type DepartmentContent } from '../../../../shared/organization-content';
-import type { MediaDto } from '../../../../shared/cms-contract';
-type Stored = OrganizationResource & { kind: OrganizationKind; revisions: OrganizationRevision[] };
-interface Context { allowed: (kind: OrganizationKind, id: string) => boolean; admin: () => void; role: () => string; audit: (action: string, entityType: string, id: string) => void; media: MediaDto[] }
+import { canEditAllContent, canWithdrawSubmission, type CmsRole, type MediaDto } from '../../../../shared/cms-contract';
+type Stored = OrganizationResource & { kind: OrganizationKind; revisions: OrganizationRevision[]; submittedById?: string };
+interface Context { allowed: (kind: OrganizationKind, id: string) => boolean; user: () => { id: string; role: CmsRole }; editor: () => void; reviewer: () => void; audit: (action: string, entityType: string, id: string) => void; media: MediaDto[] }
 export class OrganizationMockError extends Error { constructor(public status: number, message: string) { super(message); } }
 function fail(status: number, message: string): never { throw new OrganizationMockError(status, message); }
 const clone = <T>(value: T): T => structuredClone(value);
@@ -22,7 +22,9 @@ export function resetOrganizationMock() {
   records = seed.map(seed => { const revision: OrganizationRevision = { id: key(), number: 1, status: 'PUBLISHED', content: clone(seed.content), rejectionNote: null, submittedAt: null, publishedAt: now() }; return { id: seed.id, kind: seed.kind, version: 1, publishedRevisionId: revision.id, workingRevisionId: null, workingRevision: null, revisions: [revision] }; });
 }
 resetOrganizationMock();
-const envelope = ({ kind: _k, revisions: _r, ...r }: Stored) => clone(r);
+const envelope = ({ kind: _k, revisions: _r, submittedById, ...r }: Stored, user: ReturnType<Context['user']>) => clone({
+  ...r, canWithdraw: canWithdrawSubmission(user, { status: r.workingRevision?.status ?? '', submittedById }),
+});
 export function organizationMockOptions(kind: 'department' | 'team') { return records.filter(r => r.kind === kind).map(r => { const c = contentOf(r); return { id: r.id, title: 'title' in c ? c.title : 'name' in c ? c.name : r.id }; }); }
 export function organizationMockUsages(id: string, allowed: Context['allowed']) {
   return records.filter(r => allowed(r.kind, r.id)).flatMap(r => r.revisions.flatMap(revision => {
@@ -61,14 +63,20 @@ export function organizationMockRequest(path: string, method: string, body: Reco
   const kind: OrganizationKind = match[1] === 'admin/eesa/overview' ? 'overview' : match[1] === 'admin/teams' ? 'team' : 'department';
   const id = kind === 'overview' ? 'overview' : match[2];
   const action = kind === 'overview' ? match[2] : match[3];
-  if (!id) return { items: records.filter(r => r.kind === kind && context.allowed(kind, r.id)).map(envelope) };
+  if (!id) return { items: records.filter(r => r.kind === kind && context.allowed(kind, r.id)).map(r => envelope(r, context.user())) };
   const r = records.find(r => r.kind === kind && r.id === id) ?? fail(404, '找不到此內容。');
   if (!context.allowed(kind, id)) fail(403, '沒有此內容的授權。');
   if (method === 'GET') {
     if (action === 'revisions') return { items: clone([...r.revisions].reverse()) };
     if (action === 'preview') return clone(r.workingRevision ?? r.revisions.find(v => v.id === r.publishedRevisionId) ?? fail(404, '沒有可預覽版本。'));
-    if (!action) return envelope(r);
+    if (!action) return envelope(r, context.user());
     fail(404, '找不到此操作。');
+  }
+  if (action && ['reject', 'publish', 'unpublish'].includes(action)) context.reviewer();
+  else context.editor();
+  if (action === 'withdraw' && r.workingRevision?.status === 'SUBMITTED'
+    && !canWithdrawSubmission(context.user(), { status: r.workingRevision.status, submittedById: r.submittedById })) {
+    fail(403, '只有原送審人或管理員可以撤回。');
   }
   if (body.version !== r.version) fail(409, '內容已更新，請重新載入。');
   const last = () => Math.max(...r.revisions.map(v => v.number)) + 1;
@@ -76,16 +84,15 @@ export function organizationMockRequest(path: string, method: string, body: Reco
   if (action === 'draft' && method === 'PUT') {
     if (r.workingRevision && r.workingRevision.status !== 'DRAFT') fail(409, '送審內容已凍結。');
     const content = parseOrganization(kind, body.content, id);
-    if (context.role() !== 'ADMIN' && (contentOf(r) as { order?: number }).order !== (content as { order?: number }).order) fail(403, '排序僅限管理員。');
+    if (!canEditAllContent(context.user().role) && (contentOf(r) as { order?: number }).order !== (content as { order?: number }).order) fail(403, '只有管理員與全域編輯者可調整顯示順序。');
     const checked = checkMedia(r, content, context);
     if (r.workingRevision) r.workingRevision.content = checked; else newDraft(checked);
   } else if (method === 'POST' && action && ['submit','withdraw','reject','publish','unpublish','restore'].includes(action)) {
-    if (['reject','publish','unpublish'].includes(action)) context.admin();
     if (action === 'restore') {
       if (r.workingRevision) fail(409, '已有工作版本。');
       const source = r.revisions.find(v => v.id === body.revisionId) ?? fail(404, '找不到歷史版本。');
       const content = parseOrganization(kind, source.content, id);
-      if (context.role() !== 'ADMIN' && kind !== 'overview') (content as { order: number }).order = (contentOf(r) as { order: number }).order;
+      if (!canEditAllContent(context.user().role) && kind !== 'overview') (content as { order: number }).order = (contentOf(r) as { order: number }).order;
       newDraft(checkMedia(r, content, context));
     } else if (action === 'unpublish') {
       if (!r.publishedRevisionId) fail(409, '尚未公開。');
@@ -99,14 +106,14 @@ export function organizationMockRequest(path: string, method: string, body: Reco
         if (kind === 'department') checkSidebar(r, content);
         working.content = checkMedia(r, content, context, action === 'publish');
         working.status = action === 'publish' ? 'PUBLISHED' : 'SUBMITTED';
-        if (action === 'publish') { working.publishedAt = now(); r.publishedRevisionId = working.id; r.workingRevision = null; r.workingRevisionId = null; }
-        else { working.submittedAt = now(); working.rejectionNote = null; }
+        if (action === 'publish') { working.publishedAt = now(); r.publishedRevisionId = working.id; r.workingRevision = null; r.workingRevisionId = null; r.submittedById = undefined; }
+        else { working.submittedAt = now(); working.rejectionNote = null; r.submittedById = context.user().id; }
       } else {
         if (action === 'reject' && (typeof body.reason !== 'string' || !body.reason.trim() || body.reason.length > 2000)) fail(400, '請填寫退回原因。');
-        working.status = 'DRAFT'; working.submittedAt = null; working.rejectionNote = action === 'reject' ? String(body.reason).trim() : null;
+        working.status = 'DRAFT'; working.submittedAt = null; working.rejectionNote = action === 'reject' ? String(body.reason).trim() : null; r.submittedById = undefined;
       }
     }
   } else fail(404, '找不到此操作。');
   r.version++; context.audit(action!, kind === 'overview' ? 'EesaOverview' : kind === 'department' ? 'Department' : 'Team', id);
-  return envelope(r);
+  return envelope(r, context.user());
 }

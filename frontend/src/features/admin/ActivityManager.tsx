@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { canEditContent } from "../../../../shared/cms-contract";
 import { loadActivities, listCategories } from "./cmsApi";
 import {
   useResource,
@@ -7,6 +8,7 @@ import {
   Field,
   Empty,
   RevisionBadges,
+  useCms,
 } from "./cmsUi";
 export default function ActivityManager({
   other = false,
@@ -14,6 +16,7 @@ export default function ActivityManager({
   other?: boolean;
 }) {
   const [params, setParams] = useSearchParams();
+  const { user } = useCms();
   const search = params.get("q") ?? "";
   const category = other ? "other" : (params.get("category") ?? "");
   const status = params.get("status") ?? "";
@@ -53,12 +56,12 @@ export default function ActivityManager({
           <span className="eyebrow">ACTIVITY LIBRARY</span>
           <h1>{other ? "其他活動介紹" : "活動管理"}</h1>
         </div>
-        <Link
+        {canEditContent(user.role) && <Link
           className="admin-button"
           to={`/admin/activities/new${other ? "?category=other" : ""}`}
         >
           ＋ 新增活動
-        </Link>
+        </Link>}
       </div>
       <div className="cms-toolbar cms-filters">
         <Field label="搜尋活動">

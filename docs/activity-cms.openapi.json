@@ -3,7 +3,7 @@
   "info": {
     "title": "NYCU EE Activity CMS contract",
     "version": "0.2.0",
-    "description": "CMS runtime contracts. C/D/E account, authorization, workflow and media implementations added 2026-11-03. Backend/frontend builds and an isolated database HTTP smoke flow (47 checks) passed. Full regression, browser, actual Google OAuth and deployment remain pending."
+    "description": "CMS runtime contracts. C/D/E account, authorization, workflow and media implementations added 2026-11-03. Backend/frontend builds and an isolated database HTTP smoke flow (47 checks) passed. Full regression, browser, actual Google OAuth and deployment remain pending. The role and withdrawal updates are unverified."
   },
   "servers": [
     {
@@ -120,7 +120,7 @@
           "Admin activities"
         ],
         "x-implementation-status": "implemented",
-        "x-required-role": "ADMIN or scoped EDITOR",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR or scoped EDITOR",
         "responses": {
           "200": {
             "description": "Success",
@@ -153,7 +153,7 @@
             "session": []
           }
         ],
-        "x-verification-status": "build-and-isolated-smoke-2026-11-03"
+        "x-verification-status": "updated-permissions-unverified"
       },
       "post": {
         "operationId": "createCategory",
@@ -228,7 +228,7 @@
           "Admin activities"
         ],
         "x-implementation-status": "implemented",
-        "x-required-role": "ADMIN or scoped EDITOR",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR or scoped EDITOR",
         "responses": {
           "200": {
             "description": "Success",
@@ -261,7 +261,7 @@
             "session": []
           }
         ],
-        "x-verification-status": "build-and-isolated-smoke-2026-11-03"
+        "x-verification-status": "updated-permissions-unverified"
       },
       "post": {
         "operationId": "createActivity",
@@ -270,7 +270,7 @@
           "Admin activities"
         ],
         "x-implementation-status": "implemented",
-        "x-required-role": "ADMIN or scoped EDITOR",
+        "x-required-role": "ADMIN or GLOBAL_EDITOR or scoped EDITOR",
         "responses": {
           "201": {
             "description": "Success",
@@ -325,7 +325,7 @@
             }
           }
         },
-        "x-verification-status": "build-and-isolated-smoke-2026-11-03"
+        "x-verification-status": "updated-permissions-unverified"
       }
     },
     "/api/v1/admin/activities/{id}": {
@@ -336,7 +336,7 @@
           "Admin activities"
         ],
         "x-implementation-status": "implemented",
-        "x-required-role": "ADMIN or scoped EDITOR",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR or scoped EDITOR",
         "responses": {
           "200": {
             "description": "Success",
@@ -380,7 +380,7 @@
             }
           }
         ],
-        "x-verification-status": "build-and-isolated-smoke-2026-11-03"
+        "x-verification-status": "updated-permissions-unverified"
       }
     },
     "/api/v1/admin/activities/{id}/draft": {
@@ -391,7 +391,7 @@
           "Admin activities"
         ],
         "x-implementation-status": "implemented",
-        "x-required-role": "ADMIN or scoped EDITOR",
+        "x-required-role": "ADMIN or GLOBAL_EDITOR or scoped EDITOR",
         "responses": {
           "200": {
             "description": "Success",
@@ -455,7 +455,7 @@
             }
           }
         },
-        "x-verification-status": "build-and-isolated-smoke-2026-11-03"
+        "x-verification-status": "updated-permissions-unverified"
       }
     },
     "/api/v1/admin/activities/{id}/preview": {
@@ -466,7 +466,7 @@
           "Admin activities"
         ],
         "x-implementation-status": "implemented",
-        "x-required-role": "ADMIN or scoped EDITOR",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR or scoped EDITOR",
         "responses": {
           "200": {
             "description": "Success",
@@ -510,7 +510,7 @@
             }
           }
         ],
-        "x-verification-status": "build-and-isolated-smoke-2026-11-03"
+        "x-verification-status": "updated-permissions-unverified"
       }
     },
     "/api/v1/admin/activities/{id}/submit": {
@@ -521,7 +521,7 @@
           "Admin activities"
         ],
         "x-implementation-status": "implemented",
-        "x-required-role": "ADMIN or scoped EDITOR",
+        "x-required-role": "ADMIN or GLOBAL_EDITOR or scoped EDITOR",
         "responses": {
           "200": {
             "description": "Success",
@@ -585,7 +585,7 @@
             }
           }
         },
-        "x-verification-status": "build-and-isolated-smoke-2026-11-03"
+        "x-verification-status": "updated-permissions-unverified"
       }
     },
     "/api/v1/admin/activities/{id}/withdraw": {
@@ -596,7 +596,7 @@
           "Admin activities"
         ],
         "x-implementation-status": "implemented",
-        "x-required-role": "ADMIN or scoped EDITOR",
+        "x-required-role": "ADMIN or the original submitter with current edit access",
         "responses": {
           "200": {
             "description": "Success",
@@ -660,7 +660,7 @@
             }
           }
         },
-        "x-verification-status": "build-and-isolated-smoke-2026-11-03"
+        "x-verification-status": "updated-permissions-unverified"
       }
     },
     "/api/v1/admin/activities/{id}/reject": {
@@ -671,7 +671,7 @@
           "Admin activities"
         ],
         "x-implementation-status": "implemented",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN or REVIEWER",
         "responses": {
           "200": {
             "description": "Success",
@@ -735,7 +735,7 @@
             }
           }
         },
-        "x-verification-status": "build-and-isolated-smoke-2026-11-03"
+        "x-verification-status": "updated-permissions-unverified"
       }
     },
     "/api/v1/admin/activities/{id}/publish": {
@@ -746,7 +746,7 @@
           "Admin activities"
         ],
         "x-implementation-status": "implemented",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN or REVIEWER",
         "responses": {
           "200": {
             "description": "Success",
@@ -810,7 +810,7 @@
             }
           }
         },
-        "x-verification-status": "build-and-isolated-smoke-2026-11-03"
+        "x-verification-status": "updated-permissions-unverified"
       }
     },
     "/api/v1/admin/activities/{id}/unpublish": {
@@ -821,7 +821,7 @@
           "Admin activities"
         ],
         "x-implementation-status": "implemented",
-        "x-required-role": "ADMIN",
+        "x-required-role": "ADMIN or REVIEWER",
         "responses": {
           "200": {
             "description": "Success",
@@ -885,7 +885,7 @@
             }
           }
         },
-        "x-verification-status": "build-and-isolated-smoke-2026-11-03"
+        "x-verification-status": "updated-permissions-unverified"
       }
     },
     "/api/v1/admin/activities/{id}/restore": {
@@ -896,7 +896,7 @@
           "Admin activities"
         ],
         "x-implementation-status": "implemented",
-        "x-required-role": "ADMIN or scoped EDITOR",
+        "x-required-role": "ADMIN or GLOBAL_EDITOR or scoped EDITOR",
         "responses": {
           "200": {
             "description": "Success",
@@ -960,7 +960,7 @@
             }
           }
         },
-        "x-verification-status": "build-and-isolated-smoke-2026-11-03"
+        "x-verification-status": "updated-permissions-unverified"
       }
     },
     "/api/v1/admin/activities/{id}/revisions": {
@@ -971,7 +971,7 @@
           "Admin activities"
         ],
         "x-implementation-status": "implemented",
-        "x-required-role": "ADMIN or scoped EDITOR",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR or scoped EDITOR",
         "responses": {
           "200": {
             "description": "Success",
@@ -1015,7 +1015,7 @@
             }
           }
         ],
-        "x-verification-status": "build-and-isolated-smoke-2026-11-03"
+        "x-verification-status": "updated-permissions-unverified"
       }
     },
     "/api/v1/public/activity-content": {
@@ -1898,7 +1898,7 @@
           "Media and administration"
         ],
         "x-implementation-status": "implemented",
-        "x-required-role": "ADMIN or scoped EDITOR",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR or scoped EDITOR",
         "security": [
           {
             "session": []
@@ -1973,7 +1973,7 @@
             }
           }
         ],
-        "x-verification-status": "build-and-isolated-smoke-2026-11-03",
+        "x-verification-status": "updated-permissions-unverified",
         "description": "Exactly one activityId, categoryId, overviewId, departmentId or teamId query scope is required. Fresh resource authorization applies."
       },
       "post": {
@@ -1983,7 +1983,7 @@
           "Media and administration"
         ],
         "x-implementation-status": "implemented",
-        "x-required-role": "ADMIN or scoped EDITOR",
+        "x-required-role": "ADMIN or GLOBAL_EDITOR or scoped EDITOR",
         "security": [
           {
             "session": []
@@ -2041,7 +2041,7 @@
             }
           }
         },
-        "x-verification-status": "build-and-isolated-smoke-2026-11-03"
+        "x-verification-status": "updated-permissions-unverified"
       }
     },
     "/api/v1/admin/media/{mediaId}/file": {
@@ -2052,7 +2052,7 @@
           "Media and administration"
         ],
         "x-implementation-status": "implemented",
-        "x-required-role": "ADMIN or scoped EDITOR",
+        "x-required-role": "ADMIN, REVIEWER or GLOBAL_EDITOR or scoped EDITOR",
         "security": [
           {
             "session": []
@@ -2108,7 +2108,7 @@
             }
           }
         ],
-        "x-verification-status": "build-and-isolated-smoke-2026-11-03"
+        "x-verification-status": "updated-permissions-unverified"
       }
     },
     "/api/v1/admin/media/{mediaId}": {
@@ -2119,7 +2119,7 @@
           "Media and administration"
         ],
         "x-implementation-status": "implemented",
-        "x-required-role": "ADMIN or scoped EDITOR owner",
+        "x-required-role": "ADMIN or original uploader with current edit access",
         "security": [
           {
             "session": []
@@ -2172,7 +2172,7 @@
             }
           }
         ],
-        "x-verification-status": "build-and-isolated-smoke-2026-11-03"
+        "x-verification-status": "updated-permissions-unverified"
       }
     },
     "/api/v1/public/media/{mediaId}": {
@@ -2369,8 +2369,7 @@
                 "properties": {
                   "currentPassword": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 1024
+                    "minLength": 1
                   },
                   "password": {
                     "type": "string",
@@ -2994,6 +2993,10 @@
                 "type": "null"
               }
             ]
+          },
+          "canWithdraw": {
+            "type": "boolean",
+            "description": "Whether the current user may withdraw the submitted working revision."
           }
         },
         "required": [
@@ -3224,7 +3227,9 @@
           "role": {
             "enum": [
               "ADMIN",
-              "EDITOR"
+              "EDITOR",
+              "GLOBAL_EDITOR",
+              "REVIEWER"
             ]
           }
         },
@@ -3281,8 +3286,7 @@
           },
           "password": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 1024
+            "minLength": 1
           }
         },
         "required": [
@@ -3303,7 +3307,9 @@
           "role": {
             "enum": [
               "ADMIN",
-              "EDITOR"
+              "EDITOR",
+              "GLOBAL_EDITOR",
+              "REVIEWER"
             ]
           },
           "enabled": {
@@ -3357,7 +3363,9 @@
           "role": {
             "enum": [
               "ADMIN",
-              "EDITOR"
+              "EDITOR",
+              "GLOBAL_EDITOR",
+              "REVIEWER"
             ]
           }
         },
@@ -3377,7 +3385,9 @@
           "role": {
             "enum": [
               "ADMIN",
-              "EDITOR"
+              "EDITOR",
+              "GLOBAL_EDITOR",
+              "REVIEWER"
             ]
           },
           "enabled": {
@@ -3534,8 +3544,7 @@
           },
           "password": {
             "type": "string",
-            "minLength": 12,
-            "maxLength": 1024
+            "minLength": 1
           }
         },
         "required": [
@@ -3705,6 +3714,10 @@
           },
           "teamId": {
             "type": "string"
+          },
+          "ownedByCurrentUser": {
+            "type": "boolean",
+            "description": "Whether the current user uploaded this image."
           }
         },
         "required": [

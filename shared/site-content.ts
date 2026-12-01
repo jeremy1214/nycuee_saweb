@@ -27,6 +27,7 @@ export interface SiteRevision {
 export interface SiteResource {
   id: SiteContentKind; version: number; publishedRevisionId: string | null;
   workingRevision: SiteRevision | null; publishedRevision: SiteRevision | null; latestRevision?: SiteRevision | null;
+  canWithdraw?: boolean;
 }
 export class SiteContentError extends Error {
   constructor(public path: string, message: string) { super(message); }

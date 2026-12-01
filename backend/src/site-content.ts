@@ -1,8 +1,10 @@
-import { Body, ConflictException, Controller, ForbiddenException, Get, HttpCode, Inject, Injectable, NotFoundException, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Body, ConflictException, Controller, Get, HttpCode, Inject, Injectable, NotFoundException, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { Prisma, type SiteContentRevision } from '@prisma/client';
+import { canWithdrawSubmission } from '../../shared/cms-contract';
 import { Database } from './database';
-import { AdminGuard, AuthRequest } from './auth';
+import { AuthRequest, SessionGuard } from './auth';
 import { inputObject, invalid, serializable, versionOf } from './account-utils';
+import { ContentAccess, type ContentScope } from './content-access';
 import { parseSiteContent, SiteContentError, siteContentKinds, type SiteContentKind } from '../../shared/site-content';
 import { MediaService } from './media';
 
@@ -15,10 +17,19 @@ export function validateSiteContent(kind: SiteContentKind, content: unknown) {
   catch (error) { if (error instanceof SiteContentError) invalid(error.path, error.message); throw error; }
 }
 const includes = { workingRevision: true, publishedRevision: true } as const;
+type StoredSiteContent = Prisma.SiteContentGetPayload<{ include: typeof includes }>;
+const revisionDto = ({ submittedById: _submittedById, ...revision }: SiteContentRevision) => revision;
+const resourceDto = ({ workingRevision, publishedRevision, ...resource }: StoredSiteContent, user: ContentScope) => ({
+  ...resource,
+  workingRevision: workingRevision && revisionDto(workingRevision),
+  publishedRevision: publishedRevision && revisionDto(publishedRevision),
+  canWithdraw: canWithdrawSubmission(user, workingRevision),
+});
 
 @Injectable()
 export class SiteContentService {
-  constructor(@Inject(Database) private readonly db: Database, @Inject(MediaService) private readonly media: MediaService) {}
+  constructor(@Inject(Database) private readonly db: Database, @Inject(MediaService) private readonly media: MediaService,
+    @Inject(ContentAccess) private readonly access: ContentAccess) {}
   async publicContent() {
     return this.db.$transaction(async tx => {
       const records = await tx.siteContent.findMany({ include: { publishedRevision: true } });
@@ -28,25 +39,31 @@ export class SiteContentService {
       }));
     }, { isolationLevel: 'RepeatableRead' });
   }
-  async get(id: string) {
+  async read(userId: string, id: string, history = false) {
     siteKind(id);
-    const resource = await this.db.siteContent.findUnique({ where: { id }, include: includes });
-    if (!resource) throw new NotFoundException('尚未匯入此內容，請先執行 site:import。');
-    const latestRevision = await this.db.siteContentRevision.findFirst({ where: { resourceId: id }, orderBy: { number: 'desc' } });
-    return { ...resource, latestRevision };
+    return this.db.$transaction(async tx => {
+      const user = await this.access.scope(tx, userId);
+      this.access.requireSiteContent(user.role);
+      const resource = await tx.siteContent.findUnique({ where: { id }, include: includes });
+      if (!resource) throw new NotFoundException('尚未匯入此內容，請先執行 site:import。');
+      const query = { where: { resourceId: id }, orderBy: { number: 'desc' } } as const;
+      if (history) return { items: (await tx.siteContentRevision.findMany(query)).map(revisionDto) };
+      const latestRevision = await tx.siteContentRevision.findFirst(query);
+      return { ...resourceDto(resource, user), latestRevision: latestRevision && revisionDto(latestRevision) };
+    }, { isolationLevel: 'RepeatableRead' });
   }
-  async history(id: string) { await this.get(id); return { items: await this.db.siteContentRevision.findMany({ where: { resourceId: id }, orderBy: { number: 'desc' } }) }; }
   async change(actorId: string, id: string, command: string, body: unknown) {
     const kind = siteKind(id);
     const input = inputObject(body, command === 'draft' ? ['version', 'content'] : command === 'reject' ? ['version', 'reason'] : command === 'restore' ? ['version', 'revisionId'] : ['version']);
     const version = versionOf(input.version);
     return serializable(this.db, async tx => {
-      const user = await tx.user.findUnique({ where: { id: actorId } });
-      if (!user?.enabled || user.role !== 'ADMIN') throw new ForbiddenException('此功能僅限管理員。');
+      const user = await this.access.scope(tx, actorId);
+      this.access.requireSiteContent(user.role);
       const resource = await tx.siteContent.findUnique({ where: { id }, include: includes });
       if (!resource) throw new NotFoundException('請先匯入內容。');
-      if (resource.version !== version) throw new ConflictException('內容已更新，請重新載入。');
       const working = resource.workingRevision;
+      this.access.requireWorkflow(user, command, working);
+      if (resource.version !== version) throw new ConflictException('內容已更新，請重新載入。');
       let workingRevisionId = resource.workingRevisionId;
       let publishedRevisionId = resource.publishedRevisionId;
       const references = async (content: unknown, publish = false) => this.media.siteReferences(tx, validateSiteContent(kind, content), kind, publish);
@@ -76,11 +93,11 @@ export class SiteContentService {
         if (command === 'submit') {
           if (working.status !== 'DRAFT') throw new ConflictException('只有草稿可送審。');
           await references(working.content);
-          await tx.siteContentRevision.update({ where: { id: working.id }, data: { status: 'SUBMITTED', rejectionNote: null } });
+          await tx.siteContentRevision.update({ where: { id: working.id }, data: { status: 'SUBMITTED', submittedById: actorId, rejectionNote: null } });
         } else if (command === 'withdraw' || command === 'reject') {
           if (working.status !== 'SUBMITTED') throw new ConflictException('只有送審版本可撤回或退回。');
           if (command === 'reject' && (typeof input.reason !== 'string' || !input.reason.trim() || input.reason.length > 2000)) invalid('reason', '請填寫退回原因（最多 2000 字元）。');
-          await tx.siteContentRevision.update({ where: { id: working.id }, data: { status: 'DRAFT', rejectionNote: command === 'reject' ? input.reason as string : null } });
+          await tx.siteContentRevision.update({ where: { id: working.id }, data: { status: 'DRAFT', submittedById: null, rejectionNote: command === 'reject' ? input.reason as string : null } });
         } else if (command === 'publish') {
           if (working.status !== 'SUBMITTED') throw new ConflictException('請先送審後發布。');
           const prepared = await references(working.content, true);
@@ -96,7 +113,7 @@ export class SiteContentService {
       }
       await tx.siteContent.update({ where: { id, version }, data: { workingRevisionId, publishedRevisionId, version: { increment: 1 } } });
       await tx.auditEntry.create({ data: { actorId, action: `site.${command}`, entityType: 'SiteContent', entityId: id } });
-      return tx.siteContent.findUniqueOrThrow({ where: { id }, include: includes });
+      return resourceDto(await tx.siteContent.findUniqueOrThrow({ where: { id }, include: includes }), user);
     });
   }
 }
@@ -106,11 +123,11 @@ export class PublicSiteContentController {
   @Get() content() { return this.service.publicContent(); }
 }
 @Controller('admin/site-content')
-@UseGuards(AdminGuard)
+@UseGuards(SessionGuard)
 export class AdminSiteContentController {
   constructor(@Inject(SiteContentService) private readonly service: SiteContentService) {}
-  @Get(':id') get(@Param('id') id: string) { return this.service.get(id); }
-  @Get(':id/revisions') history(@Param('id') id: string) { return this.service.history(id); }
+  @Get(':id') get(@Req() req: AuthRequest, @Param('id') id: string) { return this.service.read(req.authUser!.id, id); }
+  @Get(':id/revisions') history(@Req() req: AuthRequest, @Param('id') id: string) { return this.service.read(req.authUser!.id, id, true); }
   @Put(':id/draft') draft(@Req() req: AuthRequest, @Param('id') id: string, @Body() body: unknown) { return this.service.change(req.authUser!.id, id, 'draft', body); }
   @Post(':id/:command') @HttpCode(200) change(@Req() req: AuthRequest, @Param('id') id: string, @Param('command') command: string, @Body() body: unknown) {
     if (!['submit', 'withdraw', 'reject', 'publish', 'unpublish', 'restore'].includes(command)) throw new NotFoundException('不支援的操作。');

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { canEditContent, canReadAllContent } from "../../../../shared/cms-contract";
 import type { OrganizationResource } from "../../../../shared/organization-content";
 import { siteContentKinds, type SiteContentKind, type SiteResource } from "../../../../shared/site-content";
 import { apiRequest, AuthError, isAdminMock } from "./api";
@@ -34,13 +35,13 @@ async function optionalContent<T>(path: string) {
   }
 }
 
-async function loadWorkItems(isAdmin: boolean): Promise<WorkItem[]> {
+async function loadWorkItems(allContent: boolean): Promise<WorkItem[]> {
   const [activities, departments, teams, overview, site] = await Promise.all([
     listActivities(),
     listOrganizations("department"),
     listOrganizations("team"),
-    isAdmin ? optionalContent<OrganizationResource>("admin/eesa/overview") : null,
-    isAdmin && !isAdminMock
+    allContent ? optionalContent<OrganizationResource>("admin/eesa/overview") : null,
+    allContent && !isAdminMock
       ? Promise.all(siteContentKinds.map((kind) =>
           optionalContent<SiteResource>(`admin/site-content/${kind}`),
         ))
@@ -81,7 +82,9 @@ async function loadWorkItems(isAdmin: boolean): Promise<WorkItem[]> {
 
 export function WorkOverview() {
   const { user } = useCms();
-  const resource = useResource(() => loadWorkItems(user.role === "ADMIN"), [user.id, user.role]);
+  const resource = useResource(() => loadWorkItems(canReadAllContent(user.role)), [user.id, user.role]);
+  const canEdit = canEditContent(user.role);
+  const visibleGroups = canEdit ? groups : groups.filter(group => group.id === 'submitted');
   const itemsByStatus: Record<(typeof groups)[number]["id"], WorkItem[]> = {
     draft: [],
     submitted: [],
@@ -100,13 +103,13 @@ export function WorkOverview() {
   return (
     <section className="cms-overview">
       <span className="eyebrow">CONTENT WORKSPACE</span>
-      <h1>今天要更新哪些內容？</h1>
+      <h1>{canEdit ? '今天要更新哪些內容？' : '內容審核'}</h1>
       <p className="admin-description">
-        歡迎，{user.username}。從草稿、審核或退回事項繼續工作。
+        歡迎，{user.username}。{canEdit ? '從草稿、審核或退回事項繼續工作。' : '選擇待審項目以預覽、發布或退回。'}
       </p>
       <ResourceState {...resource} retry={resource.reload}>
         <div className="cms-summary-grid">
-          {groups.map(({ id, title }) => {
+          {visibleGroups.map(({ id, title }) => {
             const items = itemsByStatus[id];
             return (
               <section className="cms-panel" key={id}>

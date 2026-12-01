@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { OrganizationKind } from '../../shared/organization-content';
-export interface StoredRevision { id: string; resourceId: string; number: number; status: 'DRAFT' | 'SUBMITTED' | 'PUBLISHED'; content: Prisma.JsonValue; rejectionNote: string | null; submittedAt: Date | null; publishedAt: Date | null }
+export interface StoredRevision { id: string; resourceId: string; number: number; status: 'DRAFT' | 'SUBMITTED' | 'PUBLISHED'; content: Prisma.JsonValue; rejectionNote: string | null; submittedAt: Date | null; submittedById: string | null; publishedAt: Date | null }
 export interface StoredResource { id: string; version: number; publishedRevisionId: string | null; workingRevisionId: string | null; workingRevision?: StoredRevision | null; publishedRevision?: StoredRevision | null }
 interface ResourceDelegate {
   findUnique(args: { where: { id: string }; include?: { workingRevision: true; publishedRevision: true } }): Promise<StoredResource | null>;
@@ -12,7 +12,7 @@ interface RevisionDelegate {
   findMany(args: { where: { resourceId: string }; orderBy?: { number: 'desc' } }): Promise<StoredRevision[]>;
   findFirst(args: { where: { resourceId: string; id?: string }; orderBy?: { number: 'desc' } }): Promise<StoredRevision | null>;
   create(args: { data: { resourceId: string; number: number; content: Prisma.InputJsonValue; status?: 'DRAFT' | 'PUBLISHED'; publishedAt?: Date } }): Promise<StoredRevision>;
-  update(args: { where: { id: string }; data: { content?: Prisma.InputJsonValue; status?: 'DRAFT' | 'SUBMITTED' | 'PUBLISHED'; submittedAt?: Date | null; publishedAt?: Date; rejectionNote?: string | null } }): Promise<StoredRevision>;
+  update(args: { where: { id: string }; data: { content?: Prisma.InputJsonValue; status?: 'DRAFT' | 'SUBMITTED' | 'PUBLISHED'; submittedAt?: Date | null; submittedById?: string | null; publishedAt?: Date; rejectionNote?: string | null } }): Promise<StoredRevision>;
 }
 interface ReferenceDelegate {
   deleteMany(args: { where: { revisionId: string } }): Promise<unknown>;

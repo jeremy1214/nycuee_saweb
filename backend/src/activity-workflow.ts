@@ -4,8 +4,9 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActivityContent } from '../../shared/activity-content';
+import { canWithdrawSubmission } from '../../shared/cms-contract';
 import { AuthRequest, AdminGuard, SessionGuard } from './auth';
-import { ContentAccess } from './content-access';
+import { ContentAccess, type ContentScope } from './content-access';
 import { Database } from './database';
 import { inputObject, invalid, serializable, versionOf } from './account-utils';
 import { validateActivityRevision } from './activity-content';
@@ -43,7 +44,7 @@ export class ActivityWorkflow {
     if (refs.length) await tx.mediaReference.createMany({ data: refs.map(ref => ({ revisionId, ...ref })) });
   }
 
-  private async envelope(tx: Prisma.TransactionClient, id: string) {
+  private async envelope(tx: Prisma.TransactionClient, id: string, scope: ContentScope) {
     const activity = await tx.activity.findUniqueOrThrow({ where: { id }, include: { workingRevision: true } });
     const revision = activity.workingRevision;
     return { id, version: activity.version, publishedRevisionId: activity.publishedRevisionId,
@@ -51,7 +52,7 @@ export class ActivityWorkflow {
         id: revision.id, number: revision.number, status: revision.status, content: revisionContent(revision),
         rejectionNote: revision.rejectionNote, submittedAt: revision.submittedAt?.toISOString() ?? null,
         publishedAt: revision.publishedAt?.toISOString() ?? null,
-      } : null };
+      } : null, canWithdraw: canWithdrawSubmission(scope, revision) };
   }
 
   private async nextNumber(tx: Prisma.TransactionClient, id: string) {
@@ -66,6 +67,7 @@ export class ActivityWorkflow {
     const id = input.id;
     return serializable(this.db, async tx => {
       const scope = await this.access.scope(tx, userId);
+      this.access.requireEditor(scope.role);
       const content = await this.content(tx, input.content);
       this.access.requireCategory(scope, content.categoryId);
       const checked = await this.media.references(tx, scope, content, id);
@@ -74,7 +76,7 @@ export class ActivityWorkflow {
       await this.refs(tx, revision.id, checked.refs);
       await tx.activity.update({ where: { id }, data: { workingRevisionId: revision.id } });
       await this.audit(tx, userId, id, 'created');
-      return this.envelope(tx, id);
+      return this.envelope(tx, id, scope);
     });
   }
 
@@ -83,6 +85,7 @@ export class ActivityWorkflow {
     const version = versionOf(input.version);
     return serializable(this.db, async tx => {
       const scope = await this.access.scope(tx, userId);
+      this.access.requireEditor(scope.role);
       const content = await this.content(tx, input.content);
       const activity = await this.access.requireMove(tx, scope, id, content.categoryId);
       if (activity.version !== version) throw new ConflictException('活動已更新，請重新載入。');
@@ -94,7 +97,7 @@ export class ActivityWorkflow {
       await this.refs(tx, revision.id, checked.refs);
       await tx.activity.update({ where: { id, version }, data: { workingRevisionId: revision.id, version: { increment: 1 } } });
       await this.audit(tx, userId, id, 'draft-saved');
-      return this.envelope(tx, id);
+      return this.envelope(tx, id, scope);
     });
   }
 
@@ -105,9 +108,9 @@ export class ActivityWorkflow {
     return serializable(this.db, async tx => {
       const scope = await this.access.scope(tx, userId);
       const activity = await this.access.requireCurrentActivity(tx, scope, id);
-      if (scope.role !== 'ADMIN' && ['reject', 'publish', 'unpublish'].includes(command)) throw new ForbiddenException('此操作僅限管理員。');
-      if (activity.version !== version) throw new ConflictException('活動已更新，請重新載入。');
       const working = activity.workingRevision;
+      this.access.requireWorkflow(scope, command, working);
+      if (activity.version !== version) throw new ConflictException('活動已更新，請重新載入。');
       let pointer: { workingRevisionId?: string | null; publishedRevisionId?: string | null } = {};
       if (command === 'restore') {
         if (working) throw new ConflictException('已有工作版本，不能覆寫。');
@@ -139,7 +142,7 @@ export class ActivityWorkflow {
             } });
             pointer = { publishedRevisionId: working.id, workingRevisionId: null };
           } else {
-            await tx.activityRevision.update({ where: { id: working.id }, data: { status: 'SUBMITTED', submittedAt: new Date(), rejectionNote: null } });
+            await tx.activityRevision.update({ where: { id: working.id }, data: { status: 'SUBMITTED', submittedAt: new Date(), submittedById: userId, rejectionNote: null } });
           }
           await this.refs(tx, working.id, checked.refs);
         } else {
@@ -148,12 +151,12 @@ export class ActivityWorkflow {
             if (typeof input.reason !== 'string' || !input.reason.trim() || input.reason.length > 2000) invalid('reason', '請提供 1–2000 字的退回原因。');
             rejectionNote = input.reason.trim();
           }
-          await tx.activityRevision.update({ where: { id: working.id }, data: { status: 'DRAFT', submittedAt: null, rejectionNote } });
+          await tx.activityRevision.update({ where: { id: working.id }, data: { status: 'DRAFT', submittedAt: null, submittedById: null, rejectionNote } });
         }
       }
       await tx.activity.update({ where: { id, version }, data: { ...pointer, version: { increment: 1 } } });
       await this.audit(tx, userId, id, command);
-      return this.envelope(tx, id);
+      return this.envelope(tx, id, scope);
     });
   }
 

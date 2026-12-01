@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { canEditAllContent, canEditContent, canReadAllContent, canReviewContent } from '../../../../shared/cms-contract';
 import { organizationFields, defaultField, parseOrganization, OrganizationValidationError, imageSrc, type ContentField, type ContentImage, type OrganizationContent, type OrganizationKind } from '../../../../shared/organization-content';
 import { AuthError } from './api';
 import { useCms, useResource, ResourceState, ErrorNotice, Field, useOperation, Empty, RevisionBadges } from './cmsUi';
@@ -25,8 +26,8 @@ export function OrganizationManager({ kind }: { kind: 'department' | 'team' }) {
           <span className="eyebrow">{isDepartment ? 'STUDENT ASSOCIATION' : 'SPORTS TEAMS'}</span>
           <h1>{labels[kind]}管理</h1>
         </div>
-        {isDepartment && user.role === 'ADMIN' && (
-          <Link className="admin-button" to="/admin/eesa/overview">編輯系學會總覽</Link>
+        {isDepartment && canReadAllContent(user.role) && (
+          <Link className="admin-button" to="/admin/eesa/overview">{canEditContent(user.role) ? '編輯系學會總覽' : '檢視系學會總覽'}</Link>
         )}
       </div>
       <ResourceState {...list} retry={list.reload}>
@@ -140,7 +141,8 @@ export function OrganizationEditor({ kind }: { kind: OrganizationKind }) {
 
   const row = resource.data?.resource;
   const readonly = row?.workingRevision?.status === 'SUBMITTED';
-  const isAdmin = user.role === 'ADMIN';
+  const canEdit = canEditContent(user.role);
+  const canReview = canReviewContent(user.role);
   const title = content ? ('name' in content ? content.name : content.title) : '';
   const locked = new Set<string>();
 
@@ -204,7 +206,7 @@ export function OrganizationEditor({ kind }: { kind: OrganizationKind }) {
                 {op.pending ? '處理中…' : dirty ? '尚未儲存' : op.message || '已儲存'}
               </span>
               <div className="cms-toolbar">
-                {!readonly && (
+                {canEdit && !readonly && (
                   <button type="button" className="admin-button" disabled={op.pending} onClick={() => void op.run(save)}>
                     儲存草稿
                   </button>
@@ -212,19 +214,19 @@ export function OrganizationEditor({ kind }: { kind: OrganizationKind }) {
                 <button type="button" disabled={op.pending} onClick={() => void op.run(async () => {
                   setPreview(preview ? undefined : parseOrganization(kind, content, id));
                 })}>
-                  {preview ? '返回編輯' : '預覽'}
+                  {preview ? (canEdit ? '返回編輯' : '返回內容') : '預覽'}
                 </button>
-                {row.workingRevision?.status === 'DRAFT' && (
+                {canEdit && row.workingRevision?.status === 'DRAFT' && (
                   <button type="button" disabled={op.pending || dirty} onClick={() => void op.run(() => command('submit'))}>
                     送審
                   </button>
                 )}
-                {readonly && (
+                {row.canWithdraw && (
                   <button type="button" disabled={op.pending} onClick={() => void op.run(() => command('withdraw'))}>
                     撤回送審
                   </button>
                 )}
-                {readonly && isAdmin && (
+                {readonly && canReview && (
                   <>
                     <button type="button" className="admin-button" disabled={op.pending} onClick={() => {
                       if (window.confirm('確定發布目前送審版本？')) void op.run(() => command('publish'));
@@ -239,7 +241,7 @@ export function OrganizationEditor({ kind }: { kind: OrganizationKind }) {
                     </button>
                   </>
                 )}
-                {row.publishedRevisionId && isAdmin && (
+                {row.publishedRevisionId && canReview && (
                   <button type="button" disabled={op.pending || dirty} onClick={() => {
                     if (window.confirm('確定下架此資源？')) void op.run(() => command('unpublish'));
                   }}>
@@ -275,7 +277,7 @@ export function OrganizationEditor({ kind }: { kind: OrganizationKind }) {
                     </button>
                   ))}
                 </nav>
-                <fieldset disabled={readonly || op.pending} aria-label={section.label}>
+                <fieldset disabled={!canEdit || readonly || op.pending} aria-label={section.label}>
                   <section className="cms-panel cms-organization-fields">
                     <h2>{section.label}</h2>
                     {section.keys.map(key => {
@@ -289,7 +291,7 @@ export function OrganizationEditor({ kind }: { kind: OrganizationKind }) {
                           path={'content.' + key}
                           kind={kind}
                           id={id}
-                          admin={isAdmin}
+                          admin={canEditAllContent(user.role)}
                           locked={locked}
                           showHeading={field.label !== section.label}
                         />
@@ -306,13 +308,13 @@ export function OrganizationEditor({ kind }: { kind: OrganizationKind }) {
                 <div className="cms-toolbar" key={revision.id}>
                   <span>版本 {revision.number} · {revision.status}</span>
                   <button type="button" onClick={() => setPreview(revision.content)}>預覽此版本</button>
-                  <button type="button" disabled={op.pending || dirty || !!row.workingRevisionId} onClick={() => {
+                  {canEdit && <button type="button" disabled={op.pending || dirty || !!row.workingRevisionId} onClick={() => {
                     if (window.confirm('將此版本還原為新草稿？')) {
                       void op.run(() => command('restore', { revisionId: revision.id }));
                     }
                   }}>
                     還原為新草稿
-                  </button>
+                  </button>}
                 </div>
               ))}
             </section>

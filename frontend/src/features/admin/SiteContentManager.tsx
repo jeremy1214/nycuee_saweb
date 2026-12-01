@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { canEditAllContent, canReviewContent } from '../../../../shared/cms-contract';
 import { apiMutation, apiRequest, AuthError, isAdminMock } from './api';
 import { ErrorNotice, Field, ResourceState, RevisionBadges, useCms, useOperation, useResource } from './cmsUi';
 import { parseSiteContent, type SiteContentKind, type SiteContentMap, type SiteResource, type SiteRevision } from '../../../../shared/site-content';
@@ -97,7 +98,9 @@ function Editor({ kind, initial }: { kind: SiteContentKind; initial: SiteResourc
   const [reason, setReason] = useState('');
   const [historyVersion, setHistoryVersion] = useState('');
   const [historical, setHistorical] = useState<SiteRevision>();
-  const { dirty, setDirty } = useCms();
+  const { user, dirty, setDirty } = useCms();
+  const canEdit = canEditAllContent(user.role);
+  const canReview = canReviewContent(user.role);
   const op = useOperation();
   const history = useResource(() => apiRequest<{ items: SiteRevision[] }>(`admin/site-content/${kind}/revisions`), [kind, resource.version]);
   useEffect(() => () => setDirty(false), [setDirty]);
@@ -114,26 +117,26 @@ function Editor({ kind, initial }: { kind: SiteContentKind; initial: SiteResourc
   const errors = op.error instanceof AuthError ? op.error.fieldErrors : op.error && typeof op.error === 'object' && 'path' in op.error ? [{ path: String(op.error.path), message: op.error instanceof Error ? op.error.message : '欄位格式錯誤。' }] : [];
   return <div>
     <RevisionBadges resource={resource} />
-    <p>僅管理員可編輯。每組內容一起送審與發布，儲存草稿不影響公開頁。</p>
+    <p>每組內容一起送審與發布。公開頁會顯示上一次發布的版本。</p>
     {resource.workingRevision?.rejectionNote && <p role="status">退回原因：{resource.workingRevision.rejectionNote}</p>}
     <ErrorNotice error={op.error} />
     {errors?.map(error => <p role="alert" key={error.path}>{error.path}：{error.message}</p>)}
     {op.error instanceof AuthError && op.error.status === 409 && <button onClick={() => window.location.reload()}>放棄修改並重新載入</button>}
     <p role="status">{op.pending ? '處理中…' : op.message}{dirty ? ' 尚有未儲存修改。' : ''}</p>
     <div className="cms-toolbar">
-      <button disabled={op.pending || frozen} onClick={() => void op.run(() => command('draft'))}>儲存草稿</button>
+      {canEdit && <button disabled={op.pending || frozen} onClick={() => void op.run(() => command('draft'))}>儲存草稿</button>}
       <button onClick={() => { setPreview(!preview); setHistorical(undefined); }}>預覽目前內容</button>
-      <button disabled={op.pending || dirty || !resource.workingRevision || frozen} onClick={() => void op.run(() => command('submit'))}>送審</button>
-      <button disabled={op.pending || dirty || !frozen} onClick={() => void op.run(() => command('withdraw'))}>撤回</button>
-      <button disabled={op.pending || dirty || !frozen} onClick={() => void op.run(() => command('publish'))}>發布</button>
-      <button disabled={op.pending || dirty || !resource.publishedRevisionId} onClick={() => { if (window.confirm('確定下架這組公開內容？')) void op.run(() => command('unpublish')); }}>下架</button>
+      {canEdit && <button disabled={op.pending || dirty || !resource.workingRevision || frozen} onClick={() => void op.run(() => command('submit'))}>送審</button>}
+      {resource.canWithdraw && <button disabled={op.pending || dirty} onClick={() => void op.run(() => command('withdraw'))}>撤回</button>}
+      {canReview && frozen && <button disabled={op.pending || dirty} onClick={() => void op.run(() => command('publish'))}>發布</button>}
+      {canReview && resource.publishedRevisionId && <button disabled={op.pending || dirty} onClick={() => { if (window.confirm('確定下架這組公開內容？')) void op.run(() => command('unpublish')); }}>下架</button>}
     </div>
-    {frozen && <div><Field label="退回原因"><textarea value={reason} onChange={event => setReason(event.target.value)} /></Field><button disabled={op.pending || !reason.trim()} onClick={() => void op.run(() => command('reject', { reason }))}>退回</button></div>}
-    <Fields value={content} path="content" disabled={op.pending || frozen} change={edit} />
+    {canReview && frozen && <div><Field label="退回原因"><textarea value={reason} onChange={event => setReason(event.target.value)} /></Field><button disabled={op.pending || !reason.trim()} onClick={() => void op.run(() => command('reject', { reason }))}>退回</button></div>}
+    <Fields value={content} path="content" disabled={!canEdit || op.pending || frozen} change={edit} />
     <h2>歷史版本</h2><ErrorNotice error={history.error} retry={history.reload} />
     <select aria-label="歷史版本" value={historyVersion} onChange={event => setHistoryVersion(event.target.value)}><option value="">選擇版本</option>{history.data?.items.map(revision => <option value={revision.id} key={revision.id}>版本 {revision.number} · {revision.status}</option>)}</select>
     <button disabled={!historyVersion} onClick={() => { setHistorical(history.data?.items.find(revision => revision.id === historyVersion)); setPreview(true); }}>檢視歷史內容</button>
-    <button disabled={op.pending || dirty || !historyVersion || !!resource.workingRevision} onClick={() => void op.run(() => command('restore', { revisionId: historyVersion }))}>還原為新草稿</button>
+    {canEdit && <button disabled={op.pending || dirty || !historyVersion || !!resource.workingRevision} onClick={() => void op.run(() => command('restore', { revisionId: historyVersion }))}>還原為新草稿</button>}
     {preview && <Preview kind={kind} content={historical?.content ?? content} />}
   </div>;
 }

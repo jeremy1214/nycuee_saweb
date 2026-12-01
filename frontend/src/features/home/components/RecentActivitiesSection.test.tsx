@@ -1,5 +1,5 @@
 import { render } from "../../../test/render";
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import rawOther from "../../../content/activities/events/course-selection.json";
 import { activities } from "../../activities/data/activities";
@@ -76,6 +76,10 @@ describe("latest activity announcements", () => {
       .toHaveAttribute("href", "/activities/course-selection");
     expect(within(section).getByRole("img")).toHaveStyle({ objectFit: "contain" });
     expect(within(section).getAllByRole("link", { name: /查看活動詳細頁/ })).toHaveLength(1);
+
+    fireEvent.click(within(section).getByRole("button", { name: /放大照片/ }));
+    expect(within(screen.getByRole("dialog", { name: "圖片預覽" })).getByRole("img"))
+      .toHaveAttribute("src", within(section).getByRole("img").getAttribute("src"));
   });
 
   it("shows the empty state when every activity is undated or past", () => {

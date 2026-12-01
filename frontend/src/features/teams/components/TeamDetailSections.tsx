@@ -43,7 +43,7 @@ export function TeamDetails({ team, teamKey }: { team: TeamData; teamKey: string
           <SectionHeading eyebrow="PRACTICE SCHEDULE" title="練習時間" />
           <div className="teams-content-panel teams-schedule">
             <div>{team.schedule.map((block, index) => <ScheduleContent key={index} block={block} />)}</div>
-            {team.ballIcon && <EesaImage className="teams-ball-icon" src={teamImage(team.ballIcon)} alt={`${team.name}球類圖示`} />}
+            {team.ballIcon && <EesaImage className="teams-ball-icon" src={teamImage(team.ballIcon)} alt={`${team.name}球類圖示`} zoom={false} />}
           </div>
         </section>
         <section className="teams-detail-section">
@@ -80,7 +80,7 @@ export function TeamDetails({ team, teamKey }: { team: TeamData; teamKey: string
               </div>)}
               {team.contact.note && <p className="teams-contact-note">{team.contact.note}</p>}
             </div>
-            {team.aboutImg && <EesaImage className="teams-contact-image" src={teamImage(team.aboutImg)} alt={`${team.name}入隊資訊`} />}
+            {team.aboutImg && <EesaImage className="teams-contact-image" triggerClassName="teams-contact-photo" src={teamImage(team.aboutImg)} alt={`${team.name}入隊資訊`} />}
           </div>
         </section>
         <nav className="teams-bottom-nav" aria-label="切換系隊">

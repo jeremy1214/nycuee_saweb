@@ -1,12 +1,15 @@
 import { sitePath } from "../../../shared/sitePath";
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { ZoomableImage } from "../../../shared/components/ui/ZoomableImage";
 import { useCarousel } from "../../../shared/hooks/useCarousel";
 import { useHomeContent } from "../../../shared/data/SiteContentProvider";
 
 export function HeroCarousel() {
   const exploreContent = useHomeContent();
   const slides = exploreContent?.slides ?? [];
-  const { current, isPaused, goTo: showSlide, handlers } = useCarousel(slides.length);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const { current, isPaused, goTo: showSlide, handlers } = useCarousel(slides.length, undefined, { autoplayEnabled: !previewOpen });
   const slide = slides[current % slides.length];
   if (!slide || !exploreContent) return null;
 
@@ -18,7 +21,7 @@ export function HeroCarousel() {
         <p>{exploreContent.description}</p>
       </div>
       <div className="hero" aria-label="首頁焦點輪播" aria-roledescription="carousel" {...handlers}>
-        <img className="hero-art" key={slide.image} src={sitePath(slide.image)} alt={slide.alt} style={{ objectPosition: slide.imagePosition }} />
+        <ZoomableImage className="hero-art" triggerClassName="hero-image-trigger" src={sitePath(slide.image)} alt={slide.alt} style={{ objectPosition: slide.imagePosition }} onOpenChange={setPreviewOpen} />
         <div className="hero-copy" key={current} aria-live={isPaused ? "polite" : "off"}>
           <span className="eyebrow">{slide.eyebrow}</span>
           <h3>{slide.title}</h3>

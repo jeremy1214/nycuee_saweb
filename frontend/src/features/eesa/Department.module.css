@@ -157,6 +157,8 @@
     object-fit: cover;
 }
 
+.photoPlaceholder > button { height: 100%; }
+
 .expImagePlaceholder {
     width: 100%;
     height: 300px;

@@ -60,15 +60,16 @@ export default function DepartmentActivityPage() {
                                                 src={detailImages[displayedImgIdx]}
                                                 alt={`${activity.name}-${displayedImgIdx}`}
                                                 className={styles.activityImageCarousel}
+                                                triggerClassName={styles.detailImageTrigger}
                                                 onError={(e) => console.error("Image load error:", detailImages[displayedImgIdx])}
                                             />
                                             {detailImages.length > 1 && (
                                                 <>
                                                     <button className={styles.prevArrow} onClick={handlePrevImg} aria-label="上一張圖片">
-                                                        <EesaImage src="/intro/activities/arrow_left.png" alt="Previous" className={styles.arrowImg} />
+                                                        <EesaImage src="/intro/activities/arrow_left.png" alt="" className={styles.arrowImg} zoom={false} />
                                                     </button>
                                                     <button className={styles.nextArrow} onClick={handleNextImg} aria-label="下一張圖片">
-                                                        <EesaImage src="/intro/activities/arrow_right.png" alt="Next" className={styles.arrowImg} />
+                                                        <EesaImage src="/intro/activities/arrow_right.png" alt="" className={styles.arrowImg} zoom={false} />
                                                     </button>
                                                 </>
                                             )}
@@ -81,7 +82,7 @@ export default function DepartmentActivityPage() {
                                                     src={img}
                                                     alt={`${activity.name}-${idx}`}
                                                     className={styles.activityImage}
-                                                    style={idx > 0 ? { marginTop: '20px' } : {}}
+                                                    triggerClassName={styles.detailImageTrigger}
                                                     onError={(e) => console.error("Image load error:", img)}
                                                 />
                                             ))
@@ -90,6 +91,7 @@ export default function DepartmentActivityPage() {
                                                 src={activity.image}
                                                 alt={activity.name}
                                                 className={styles.activityImage}
+                                                triggerClassName={styles.detailImageTrigger}
                                                 onError={(e) => console.error("Image load error:", activity.image)}
                                             />
                                         )

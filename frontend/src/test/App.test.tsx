@@ -84,13 +84,36 @@ describe("NYCU EE website", () => {
     await user.click(trigger);
     let dialog = screen.getByRole("dialog", { name: "活動照片" });
     expect(within(dialog).getByRole("img")).toHaveAttribute("src", thumbnail.getAttribute("src"));
+    await user.click(within(dialog).getByRole("button", { name: "檢視原始尺寸" }));
+    expect(within(dialog).getByRole("region", { name: "圖片檢視區" })).toHaveClass("is-actual-size");
     await user.click(within(dialog).getByRole("button", { name: "關閉視窗" }));
     expect(screen.queryByRole("dialog", { name: "活動照片" })).not.toBeInTheDocument();
 
     await user.click(trigger);
     dialog = screen.getByRole("dialog", { name: "活動照片" });
+    expect(within(dialog).getByRole("region", { name: "圖片檢視區" })).not.toHaveClass("is-actual-size");
     fireEvent(dialog, new Event("cancel", { cancelable: true }));
     expect(screen.queryByRole("dialog", { name: "活動照片" })).not.toBeInTheDocument();
+  });
+
+  it("opens a carousel photo without passing lightbox keyboard events to the carousel", async () => {
+    const user = userEvent.setup();
+    renderApp("/");
+    const carousel = screen.getByLabelText("首頁焦點輪播");
+    const trigger = within(carousel).getByRole("button", { name: /放大照片/ });
+    const source = within(trigger).getByRole("img").getAttribute("src");
+    await user.click(trigger);
+
+    const dialog = screen.getByRole("dialog", { name: "圖片預覽" });
+    const preview = within(dialog).getByRole("region", { name: "圖片檢視區" });
+    act(() => preview.focus());
+    await user.keyboard("{ArrowRight}");
+    expect(within(trigger).getByRole("img")).toHaveAttribute("src", source);
+    expect(within(dialog).getByRole("img")).toHaveAttribute("src", source);
+
+    await user.click(within(dialog).getByRole("button", { name: "關閉視窗" }));
+    await user.click(within(carousel).getByRole("button", { name: "下一張" }));
+    expect(within(trigger).getByRole("img")).not.toHaveAttribute("src", source);
   });
 
   it("opens the other-activities album from the overview and supports direct access", async () => {

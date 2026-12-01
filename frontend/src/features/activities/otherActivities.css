@@ -38,8 +38,10 @@ body:has(.other-activities-page) { min-width: 0; }
 }
 .activity-album-card.is-current { box-shadow: 0 22px 40px rgb(16 44 67 / 18%); }
 .activity-album-card.is-hidden { visibility: hidden; opacity: 0; pointer-events: none; }
-.activity-album-card > img { display: block; width: 100%; aspect-ratio: 4 / 3; background: #eef3fb; border-radius: 2px; }
-.activity-album-card-caption { display: flex; align-items: flex-start; gap: 17px; min-height: 109px; padding: 20px 9px 18px; }
+.activity-album-card img { display: block; width: 100%; aspect-ratio: 4 / 3; background: #eef3fb; border-radius: 2px; }
+.activity-album-card-caption { display: flex; width: 100%; align-items: flex-start; gap: 17px; min-height: 109px; padding: 20px 9px 18px; border: 0; background: transparent; color: inherit; text-align: inherit; }
+.activity-album-card-caption::after { position: absolute; z-index: 1; inset: 0; border-radius: inherit; content: ""; }
+.activity-album-card-caption:focus-visible::after { outline: 3px solid var(--blue); outline-offset: -3px; }
 .activity-album-card-number { flex-shrink: 0; padding-top: 4px; color: var(--blue); font: .72rem/1.5 monospace; }
 .activity-album-card-caption strong { display: block; font-size: 1.3rem; letter-spacing: .08em; }
 .activity-album-card-caption small { display: block; margin-top: 7px; color: var(--muted); font-size: .7rem; line-height: 1.7; }

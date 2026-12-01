@@ -3,6 +3,7 @@ import type { OtherActivity } from "./activityTypes";
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Breadcrumb, PageContainer } from "../../shared/components/index";
+import { ZoomableImage } from "../../shared/components/ui/ZoomableImage";
 import { useActivityContent, ActivityContentStatus } from "./data/ActivityContentProvider";
 import { ActivityLinks } from "./components/ActivityLinks";
 import { ActivityDate } from "./components/ActivityDate";
@@ -67,26 +68,28 @@ export function OtherActivitiesView({ otherActivities, onDetail }: { otherActivi
               const visible = Math.abs(offset) <= 2;
               const selected = offset === 0;
               return (
-                <button
-                  type="button"
+                <div
                   className={`activity-album-card${selected ? " is-current" : ""}${visible ? "" : " is-hidden"}${Math.abs(offset) === 2 ? " is-outer" : ""}${offset > 0 ? " is-right" : ""}`}
                   style={{ "--offset": offset, "--depth": Math.abs(offset) } as CSSProperties}
                   key={item.id}
-                  aria-label={`查看${item.title}介紹`}
-                  aria-controls="other-activity-introduction"
-                  aria-pressed={selected}
                   aria-hidden={!visible}
-                  tabIndex={selected ? 0 : -1}
-                  onClick={() => {
-                    album.select(index);
-                    setScrollToIntroduction(true);
-                  }}
                 >
-                  <img src={sitePath(item.cover.src)} alt={item.cover.alt} style={{ objectFit: item.cover.fit ?? "cover", objectPosition: item.cover.objectPosition }} draggable={false} />
-                  <span className="activity-album-card-caption">
+                  <ZoomableImage iconOnly src={sitePath(item.cover.src)} alt={item.cover.alt} style={{ objectFit: item.cover.fit ?? "cover", objectPosition: item.cover.objectPosition }} draggable={false} tabIndex={selected ? 0 : -1} />
+                  <button
+                    type="button"
+                    className="activity-album-card-caption"
+                    aria-label={`查看${item.title}介紹`}
+                    aria-controls="other-activity-introduction"
+                    aria-pressed={selected}
+                    tabIndex={selected ? 0 : -1}
+                    onClick={() => {
+                      album.select(index);
+                      setScrollToIntroduction(true);
+                    }}
+                  >
                     <span><strong>{item.title}</strong><small>{item.summary}</small></span>
-                  </span>
-                </button>
+                  </button>
+                </div>
               );
             })}
           </div>

@@ -336,6 +336,8 @@
 /* Integration: constrain source images and retain mobile page navigation. */
 .imageContainer { max-width: 55%; }
 .activityImage, .activityImageCarousel { max-width: 100%; }
+.detailImageTrigger { width: min(489px, 100%); }
+.detailImageTrigger + .detailImageTrigger { margin-top: 20px; }
 .prevArrow { left: 0; right: auto; }
 .nextArrow { right: 0; left: auto; }
 .carouselWrapper { padding-inline: 40px; }

@@ -1,0 +1,109 @@
+.image-zoom-trigger,
+.image-zoom-overlay {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.image-zoom-trigger,
+.image-zoom-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+
+.image-zoom-overlay {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.image-zoom-symbol {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 65%);
+  border-radius: 50%;
+  background: #0a2030;
+  color: #fff;
+  pointer-events: none;
+  transition: background-color .22s ease, transform .22s ease;
+}
+
+.image-zoom-overlay .image-zoom-symbol { inset: 5px; }
+.image-zoom-trigger:is(:hover, :focus-visible) .image-zoom-symbol,
+.image-zoom-overlay:is(:hover, :focus-visible) .image-zoom-symbol {
+  background: var(--blue-dark);
+  transform: scale(1.09);
+}
+
+.image-zoom-trigger:focus-visible,
+.image-zoom-overlay:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: -3px;
+}
+
+.site-dialog.image-zoom-dialog {
+  width: min(1160px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  border: 1px solid rgb(191 219 254 / 28%);
+  border-radius: 16px;
+  color: #fff;
+}
+
+.image-zoom-dialog[open] { animation: image-zoom-in .28s cubic-bezier(.2, .75, .25, 1) both; }
+.image-zoom-dialog::backdrop { background: rgb(5 17 30 / 82%); backdrop-filter: blur(7px); }
+.image-zoom-dialog .dialog-panel { padding: clamp(12px, 3vw, 24px); background: #0a2030; }
+.image-zoom-dialog .dialog-heading { margin-bottom: 12px; }
+.image-zoom-dialog .dialog-heading h2 { color: inherit; font-size: 1rem; }
+.image-zoom-dialog .dialog-x,
+.image-zoom-size {
+  border: 1px solid rgb(191 219 254 / 50%);
+  background: #17354f;
+  color: #fff;
+}
+
+.image-zoom-view {
+  max-height: calc(100dvh - 162px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 6px;
+  background: #061522;
+}
+
+.image-zoom-view img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100dvh - 162px);
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+.image-zoom-view.is-actual-size img { max-width: none; max-height: none; }
+
+.image-zoom-size {
+  display: block;
+  min-height: 40px;
+  margin: 12px auto 0;
+  padding: 4px 14px;
+  border-radius: 20px;
+  font-size: .82rem;
+}
+
+.image-zoom-dialog .dialog-x:hover,
+.image-zoom-size:hover { background: var(--blue-dark); }
+
+@keyframes image-zoom-in {
+  from { opacity: 0; transform: translateY(12px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

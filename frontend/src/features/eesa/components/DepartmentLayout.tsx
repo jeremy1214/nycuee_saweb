@@ -28,7 +28,7 @@ export function DepartmentLayout({ department, slug, active, styles, children, r
       <Row>
         <Col md={2} className={styles.sidebarCol}>
           <nav className={styles.sidebar} aria-label={`${department.title}內容導覽`}>
-            <div className={styles.sidebarIcon}><EesaImage src="/intro/all_inbox.svg" alt="" /></div>
+            <div className={styles.sidebarIcon}><EesaImage src="/intro/all_inbox.svg" alt="" zoom={false} /></div>
             <Link className={styles.sidebarLabel} to="/eesa">{returnLabel}</Link>
             {items.map((item) => item.to ? <Link key={item.label} className={`${styles.sidebarLabel} ${item.active ? styles.active : ""}`} to={item.to} aria-current={item.active ? "page" : undefined}>{item.label}</Link> : <span key={item.label} className={styles.sidebarLabel}>{item.label}</span>)}
           </nav>

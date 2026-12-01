@@ -1,12 +1,15 @@
 import { sitePath } from "../../../shared/sitePath";
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { ZoomableImage } from "../../../shared/components/ui/ZoomableImage";
 import { SectionHeading } from "../../../shared/components/index";
 import { useCarousel } from "../../../shared/hooks/useCarousel";
 import { useTeamContent, OrganizationContentStatus } from "../../organization/OrganizationContentProvider";
 
 export function TeamCarousel() {
   const { teamSlides, status } = useTeamContent();
-  const { current, isPaused: paused, goTo, handlers } = useCarousel(teamSlides.length);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const { current, isPaused: paused, goTo, handlers } = useCarousel(teamSlides.length, undefined, { autoplayEnabled: !previewOpen });
   const slideIndex = teamSlides.length ? current % teamSlides.length : 0;
   const slide = teamSlides[slideIndex];
   const showSlide = (offset: number) => goTo(slideIndex + offset);
@@ -15,7 +18,7 @@ export function TeamCarousel() {
   if (!slide) return null;
   return (
     <section className="teams-carousel" aria-label="系隊照片輪播" aria-roledescription="carousel" {...handlers}>
-      <img className="teams-carousel-image" src={sitePath(slide.image)} alt={slide.alt} key={slide.image} />
+      <ZoomableImage className="teams-carousel-image" triggerClassName="teams-carousel-image-trigger" src={sitePath(slide.image)} alt={slide.alt} onOpenChange={setPreviewOpen} />
       <div className="teams-carousel-shade" aria-hidden="true" />
       <button className="teams-carousel-arrow teams-carousel-prev" type="button" onClick={() => showSlide(-1)} aria-label="上一張系隊照片">‹</button>
       <button className="teams-carousel-arrow teams-carousel-next" type="button" onClick={() => showSlide(1)} aria-label="下一張系隊照片">›</button>

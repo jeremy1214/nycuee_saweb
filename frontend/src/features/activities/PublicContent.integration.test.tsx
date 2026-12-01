@@ -24,6 +24,26 @@ it('waits for the API before resolving a deep URL and shares one in-flight reque
   expect(fetchMock).toHaveBeenCalledWith('/api/v1/public/activity-content', expect.objectContaining({ cache: 'no-store', signal: expect.any(AbortSignal) }));
 });
 
+it('keeps the overview link first while the homepage activity request resolves', async () => {
+  let resolveHome!: (value: Response) => void;
+  vi.spyOn(globalThis, 'fetch')
+    .mockImplementation(async () => response())
+    .mockImplementationOnce(() => new Promise(r => { resolveHome = r; }));
+  mount();
+
+  fireEvent.click(screen.getByRole('button', { name: '展開系上活動選單' }));
+  const menu = screen.getByRole('navigation', { name: '系上活動內容連結' });
+  const overviewLink = within(menu).getByRole('link', { name: '活動總覽' });
+  expect(menu.firstElementChild).toBe(overviewLink);
+  expect(within(menu).getByRole('status')).toHaveTextContent('正在載入活動資料');
+
+  await act(async () => resolveHome(response()));
+  expect(within(menu).queryByRole('status')).not.toBeInTheDocument();
+  expect(menu.firstElementChild).toBe(overviewLink);
+  fireEvent.click(overviewLink);
+  expect(await screen.findByRole('heading', { name: '活動總覽', level: 1 })).toBeInTheDocument();
+});
+
 it('shows API errors without JSON fallback and retries', async () => {
   const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('{}', { status: 503 })).mockImplementation(async () => response());
   mount('/activities/overview');

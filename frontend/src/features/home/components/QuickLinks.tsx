@@ -72,7 +72,6 @@ export function QuickLinks() {
             </button>
           </div>
           <nav className="quick-menu" id={`quick-menu-${page.to.slice(1)}`} aria-label={`${page.title}內容連結`}>
-            {page.to === "/activities" && <ActivityContentStatus />}
             {page.to === "/eesa" && <OrganizationContentStatus kind="eesa" />}
             {page.to === "/team" && <OrganizationContentStatus kind="team" />}
             {(page.to === "/team" && !showAllTeams ? sectionMenus[page.to].slice(0, 5) : sectionMenus[page.to]).map((item) => (
@@ -83,6 +82,7 @@ export function QuickLinks() {
                 {item.label}<span aria-hidden="true">↗</span>
               </Link>
             ))}
+            {page.to === "/activities" && <ActivityContentStatus />}
             {page.to === "/team" && sectionMenus[page.to].length > 5 && (
               <button
                 className="quick-menu-more"

@@ -1,11 +1,12 @@
 import { sitePath } from "../../shared/sitePath";
 import type { OtherActivity } from "./activityTypes";
-import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Breadcrumb, PageContainer } from "../../shared/components/index";
 import { useActivityContent, ActivityContentStatus } from "./data/ActivityContentProvider";
 import { ActivityLinks } from "./components/ActivityLinks";
 import { ActivityDate } from "./components/ActivityDate";
+import { ActivityPhoto } from "./components/ActivityPhoto";
 import { useActivityAlbum } from "./hooks/useActivityAlbum";
 import "./activities.css";
 import "./otherActivities.css";
@@ -22,8 +23,15 @@ export function OtherActivitiesView({ otherActivities, onDetail }: { otherActivi
   const requestedIndex = otherActivities.findIndex((item) => item.id === searchParams.get("activity"));
   const album = useActivityAlbum(otherActivities.length, Math.max(0, requestedIndex));
   const activity = otherActivities[album.current];
+  const introduction = useRef<HTMLElement>(null);
+  const [scrollToIntroduction, setScrollToIntroduction] = useState(false);
 
-
+  useLayoutEffect(() => {
+    if (!scrollToIntroduction) return;
+    introduction.current?.focus({ preventScroll: true });
+    introduction.current?.scrollIntoView({ block: "start", behavior: album.reducedMotion ? "instant" : "smooth" });
+    setScrollToIntroduction(false);
+  }, [scrollToIntroduction, album.reducedMotion]);
 
   if (!activity) {
     return (
@@ -64,11 +72,15 @@ export function OtherActivitiesView({ otherActivities, onDetail }: { otherActivi
                   className={`activity-album-card${selected ? " is-current" : ""}${visible ? "" : " is-hidden"}${Math.abs(offset) === 2 ? " is-outer" : ""}${offset > 0 ? " is-right" : ""}`}
                   style={{ "--offset": offset, "--depth": Math.abs(offset) } as CSSProperties}
                   key={item.id}
-                  aria-label={`選擇${item.title}`}
+                  aria-label={`查看${item.title}介紹`}
+                  aria-controls="other-activity-introduction"
                   aria-pressed={selected}
                   aria-hidden={!visible}
                   tabIndex={selected ? 0 : -1}
-                  onClick={() => album.select(index)}
+                  onClick={() => {
+                    album.select(index);
+                    setScrollToIntroduction(true);
+                  }}
                 >
                   <img src={sitePath(item.cover.src)} alt={item.cover.alt} style={{ objectFit: item.cover.fit ?? "cover", objectPosition: item.cover.objectPosition }} draggable={false} />
                   <span className="activity-album-card-caption">
@@ -101,7 +113,7 @@ export function OtherActivitiesView({ otherActivities, onDetail }: { otherActivi
           </nav>
         </section>
 
-        <article id="other-activity-introduction" className="other-activity-introduction" aria-labelledby="other-activity-title" tabIndex={0} {...album.readingHandlers}>
+        <article ref={introduction} id="other-activity-introduction" className="other-activity-introduction" aria-labelledby="other-activity-title" tabIndex={0} {...album.readingHandlers}>
           <div className="other-activity-content" key={activity.id}>
             <div className="other-activity-story">
               <div className="other-activity-title">
@@ -119,9 +131,9 @@ export function OtherActivitiesView({ otherActivities, onDetail }: { otherActivi
             <section className="other-activity-memories" aria-label={`${activity.title}活動照片`}>
               <div className="other-activity-section-heading"><h3>活動回顧</h3></div>
               <div className="other-activity-photo-grid">
-                {activity.photos.map((photo, index) => (
+                {activity.photos.map((photo) => (
                   <figure key={photo.src}>
-                    <img src={sitePath(photo.src)} alt={photo.alt} loading="lazy" style={{ objectFit: photo.fit ?? "cover", objectPosition: photo.objectPosition }} />
+                    <ActivityPhoto photo={photo} loading="lazy" />
                   </figure>
                 ))}
               </div>
@@ -132,7 +144,7 @@ export function OtherActivitiesView({ otherActivities, onDetail }: { otherActivi
                 <div className="other-activity-group-grid">
                   {activity.groups.map((group) => (
                     <section className="other-activity-group" key={group.id} aria-labelledby={`other-group-${group.id}`}>
-                      <img src={sitePath(group.image.src)} alt={group.image.alt} loading="lazy" style={{ objectPosition: group.image.objectPosition, objectFit: group.image.fit }} />
+                      <ActivityPhoto photo={group.image} loading="lazy" />
                       <div><h4 id={`other-group-${group.id}`}>{group.title}</h4>{group.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</div>
                     </section>
                   ))}

@@ -746,6 +746,9 @@
   box-shadow: 0 20px 45px rgb(16 44 67 / 18%);
 }
 
+.activity-detail-photo > .activity-photo-trigger,
+.activity-detail-section-image > .activity-photo-trigger { height: 100%; }
+
 .activity-detail-photo img,
 .activity-detail-section-image img {
   display: block;
@@ -962,6 +965,7 @@
 
 .activity-detail-section-image span {
   position: absolute;
+  pointer-events: none;
   z-index: 3;
   right: -27px;
   bottom: 30px;

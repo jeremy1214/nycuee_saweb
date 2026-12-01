@@ -1,5 +1,5 @@
 import { render } from "./render";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import App from "../App";
@@ -48,6 +48,49 @@ describe("NYCU EE website", () => {
     if (activity.id === "course-selection") {
       screen.getAllByRole("img", { name: /選課大會/ }).forEach((image) => expect(image).toHaveStyle({ objectFit: "contain" }));
     }
+  });
+
+  it("selects and scrolls to an album from both side and central cards", async () => {
+    const user = userEvent.setup();
+    renderApp("/activities/other");
+    const scrollIntoView = vi.mocked(HTMLElement.prototype.scrollIntoView);
+    scrollIntoView.mockClear();
+
+    const card = screen.getByRole("button", { name: "查看破冰大會介紹" });
+    expect(card).toHaveAttribute("aria-pressed", "false");
+    await user.click(card);
+    const introduction = screen.getByRole("article", { name: "破冰大會" });
+    expect(card).toHaveAttribute("aria-pressed", "true");
+    expect(introduction).toHaveFocus();
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect(scrollIntoView.mock.contexts[0]).toBe(introduction);
+
+    scrollIntoView.mockClear();
+    await user.click(card);
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect(scrollIntoView.mock.contexts[0]).toBe(introduction);
+  });
+
+  it.each([
+    { path: "/activities/other", region: "選課大會活動照片" },
+    { path: "/activities/course-selection", region: "選課大會活動照片" },
+  ])("opens the selected photo on $path and closes it with either control", async ({ path, region }) => {
+    const user = userEvent.setup();
+    renderApp(path);
+    const gallery = screen.getByRole("region", { name: region });
+    const trigger = within(gallery).getAllByRole("button", { name: /放大照片/ })[0];
+    const thumbnail = within(trigger).getByRole("img");
+
+    await user.click(trigger);
+    let dialog = screen.getByRole("dialog", { name: "活動照片" });
+    expect(within(dialog).getByRole("img")).toHaveAttribute("src", thumbnail.getAttribute("src"));
+    await user.click(within(dialog).getByRole("button", { name: "關閉視窗" }));
+    expect(screen.queryByRole("dialog", { name: "活動照片" })).not.toBeInTheDocument();
+
+    await user.click(trigger);
+    dialog = screen.getByRole("dialog", { name: "活動照片" });
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    expect(screen.queryByRole("dialog", { name: "活動照片" })).not.toBeInTheDocument();
   });
 
   it("opens the other-activities album from the overview and supports direct access", async () => {

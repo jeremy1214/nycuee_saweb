@@ -3,11 +3,13 @@ import { useEffect, useId, useRef, type MouseEvent, type ReactNode } from "react
 export function Modal({
   open,
   title,
+  className,
   onClose,
   children,
 }: {
   open: boolean;
   title: string;
+  className?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -28,7 +30,7 @@ export function Modal({
   return (
     <dialog
       ref={dialogRef}
-      className="site-dialog"
+      className={className ? `site-dialog ${className}` : "site-dialog"}
       onCancel={(event) => {
         event.preventDefault();
         onClose();

@@ -1,4 +1,3 @@
-import { sitePath } from "../../shared/sitePath";
 import type { ActivityItem } from './activityTypes';
 import { Link, Navigate, NavLink, useParams } from "react-router-dom";
 import { Breadcrumb, PageContainer } from "../../shared/components/index";
@@ -6,6 +5,7 @@ import NotFoundPage from "../../shared/pages/NotFoundPage";
 import { useActivityContent, ActivityContentStatus } from "./data/ActivityContentProvider";
 import { ActivityLinks } from "./components/ActivityLinks";
 import { ActivityDate } from "./components/ActivityDate";
+import { ActivityPhoto } from "./components/ActivityPhoto";
 import "./activities.css";
 
 function scrollToSection(sectionId: string) {
@@ -96,7 +96,7 @@ export function ActivityDetailView({ activity, tabId, onTabChange }: { activity:
             <div className="activity-detail-collage" aria-label={`${activityTitle}活動照片`}>
               {detail.heroImages.map((image, index) => (
                 <figure className={`activity-detail-photo activity-detail-photo-${index + 1}`} key={image.src}>
-                  <img src={sitePath(image.src)} alt={image.alt} style={{ objectPosition: image.objectPosition, objectFit: image.fit }} />
+                  <ActivityPhoto photo={image} />
                 </figure>
               ))}
             </div>
@@ -131,12 +131,7 @@ export function ActivityDetailView({ activity, tabId, onTabChange }: { activity:
               <section id={section.id} className={`activity-detail-section${section.image ? "" : " activity-detail-section-text-only"}`} key={section.id} aria-labelledby={`${section.id}-title`}>
                 {section.image && (
                   <figure className="activity-detail-section-image">
-                    <img
-                      src={sitePath(section.image.src)}
-                      alt={section.image.alt}
-                      loading={detail.tabs ? "lazy" : undefined}
-                      style={{ objectPosition: section.image.objectPosition, objectFit: section.image.fit }}
-                    />
+                    <ActivityPhoto photo={section.image} loading={detail.tabs ? "lazy" : undefined} />
                     <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                   </figure>
                 )}
@@ -160,7 +155,7 @@ export function ActivityDetailView({ activity, tabId, onTabChange }: { activity:
             <div className="activity-detail-gallery-grid">
               {activity.album.photos.map((photo) => (
                 <figure key={photo.src}>
-                  <img src={sitePath(photo.src)} alt={photo.alt} loading="lazy" style={{ objectFit: photo.fit ?? "cover", objectPosition: photo.objectPosition }} />
+                  <ActivityPhoto photo={photo} loading="lazy" />
                   <figcaption>{photo.alt}</figcaption>
                 </figure>
               ))}

@@ -1,9 +1,19 @@
+import type { PointerEvent } from "react";
 import { Link } from "react-router-dom";
 import { useSiteSettings } from "../../data/SiteContentProvider";
 import { SocialIcon } from "../ui/SocialIcon";
 import { primaryNavigation } from "../../data/navigation";
 import { Brand } from "./Brand";
 import { PageContainer } from "./PageContainer";
+
+function moveSpotlight(event: PointerEvent<HTMLAnchorElement>) {
+  if (event.pointerType === "touch") return;
+
+  const card = event.currentTarget;
+  const bounds = card.getBoundingClientRect();
+  card.style.setProperty("--spotlight-x", `${event.clientX - bounds.left}px`);
+  card.style.setProperty("--spotlight-y", `${event.clientY - bounds.top}px`);
+}
 
 export function SiteFooter() {
   const { siteContact, socialLinks } = useSiteSettings();
@@ -12,14 +22,27 @@ export function SiteFooter() {
       <PageContainer>
         <div className="footer-main">
           <Brand />
-          <div className="footer-column">
+          <div className="footer-column footer-contact">
             <h2>聯絡資訊</h2>
             <p>{siteContact.institution}</p>
-            <div className="footer-social-links" aria-label="交大電機社群平台">
-              {socialLinks.map((social) => <a key={social.id} href={social.href} target="_blank" rel="noreferrer">
-                <SocialIcon platform={social.id} />
-                <span className="footer-social-label">{social.label}</span><span className="footer-social-arrow" aria-hidden="true">↗</span>
-              </a>)}
+            <div className="footer-social-links">
+              {socialLinks.map((social) => (
+                <a
+                  key={social.id}
+                  className="footer-social-card"
+                  data-platform={social.id}
+                  href={social.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  onPointerEnter={moveSpotlight}
+                  onPointerMove={moveSpotlight}
+                >
+                  <span className="footer-social-badge">
+                    <SocialIcon platform={social.id} />
+                  </span>
+                  <span className="footer-social-label">{social.label}</span>
+                </a>
+              ))}
             </div>
           </div>
           <div className="footer-column">

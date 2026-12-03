@@ -42,7 +42,7 @@ export async function createApp() {
   app.set('trust proxy', process.env.TRUST_PROXY === 'true' ? 1 : false);
   app.use(helmet({ strictTransportSecurity: false }));
   const googleVerificationFile = 'google4c237e8b3c5aff6f.html';
-  app.getHttpAdapter().get(`/${googleVerificationFile}`, (_req: express.Request, res: express.Response) => {
+  app.getHttpAdapter().getInstance().get(`/${googleVerificationFile}`, (_req, res) => {
     res.sendFile(resolve(process.cwd(), 'public', googleVerificationFile));
   });
   app.use(express.json({ limit: '1mb' }));

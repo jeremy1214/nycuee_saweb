@@ -8,6 +8,7 @@ import ActivitiesPage, { ActivityDetailPage, OtherActivitiesPage } from "./featu
 import ResourcePage from "./features/resources/index";
 import TeamPage, { TeamDetailPage } from "./features/teams/index";
 import EesaLayout, { EesaPage, DepartmentPage, DepartmentActivitiesPage, DepartmentActivityPage, DepartmentSkillsPage, DepartmentExperiencePage } from "./features/eesa/index";
+import HighSchoolVisitPage from "./features/eesa/HighSchoolVisitPage";
 import NotFoundPage from "./shared/pages/NotFoundPage";
 
 const AdminRoutes = lazy(() => import("./features/admin/AdminRoutes"));
@@ -28,6 +29,7 @@ export default function App() {
       <Route path="admin/*" element={<Suspense fallback={<p role="status">載入後台中…</p>}><AdminRoutes /></Suspense>} />
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />
+        <Route path="sh-visiting" element={<HighSchoolVisitPage />} />
         <Route path="eesa" element={<EesaLayout />}>
           <Route index element={<EesaPage />} />
           <Route path=":slug" element={<DepartmentPage />} />

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { primaryNavigation } from "../../data/navigation";
+import { usePublishedHighSchoolVisit } from "../../../features/organization/OrganizationContentProvider";
 import { Brand } from "./Brand";
 import { PageContainer } from "./PageContainer";
 
@@ -11,6 +12,7 @@ interface SiteHeaderProps {
 
 export function SiteHeader({ onSearch }: SiteHeaderProps) {
   const headerRef = useRef<HTMLElement>(null);
+  const { visit } = usePublishedHighSchoolVisit();
 
   useLayoutEffect(() => {
     const header = headerRef.current;
@@ -39,6 +41,7 @@ export function SiteHeader({ onSearch }: SiteHeaderProps) {
       <PageContainer className="header-inner">
         <Brand />
         <nav className="primary-nav" aria-label="主要導覽">
+          {visit?.showInHeader && <NavLink className="header-visit-link" to="/sh-visiting/">高中生參訪</NavLink>}
           <NavLink to="/" end>首頁</NavLink>
           {primaryNavigation.map((page) => (
             <NavLink key={page.to} to={page.to}>{page.title}</NavLink>

@@ -9,6 +9,7 @@ import { MediaBrowser } from './MediaManager';
 import { Modal } from '../../shared/components/ui/Modal';
 import { mediaPreview } from './mediaPreview';
 import { OrganizationPreview } from './OrganizationPreview';
+import { prepareHighSchoolVisit } from './highSchoolVisitStarter';
 const labels = { overview: '系學會總覽', department: '系學會部門', team: '系隊' };
 export function OrganizationManager({ kind }: { kind: 'department' | 'team' }) {
   const { user } = useCms();
@@ -77,6 +78,14 @@ function StructuredField({ field, value, change, path, kind, id, admin, locked, 
     return <section className="cms-image-field"><h4>{field.label}</h4>{img?.missing ? <p>原有圖片預留項目</p> : imageSrc(img) && <img src={mediaPreview(imageSrc(img))} alt={img.alt} />}<Field label={`${field.label}替代文字`} path={`${path}.alt`}><input value={img?.alt ?? ''} maxLength={500} onChange={e => change({ ...img, alt: e.target.value })} /></Field><p className="cms-muted">{img?.src}</p><div className="cms-toolbar">{remove}<button type="button" onClick={() => setChoosing(true)}>從媒體庫選取{field.label}</button></div>{choosing && <Modal open title={`選取${field.label}`} onClose={() => setChoosing(false)}><MediaBrowser scope={organizationMediaScope(kind, id)} onSelect={(src, alt) => { change({ src, alt }); setChoosing(false); }} /></Modal>}</section>;
   }
   if (field.type === 'choice') return <Field label={field.label} path={path}><select value={String(value ?? '')} onChange={e => change(e.target.value)}>{field.choices!.map(choice => <option key={choice}>{choice}</option>)}</select>{remove}</Field>;
+  if (field.type === 'boolean') {
+    return <Field label={field.label} path={path}>
+      <select value={value === true ? 'show' : 'hide'} onChange={event => change(event.target.value === 'show')}>
+        <option value="show">顯示</option>
+        <option value="hide">隱藏</option>
+      </select>
+    </Field>;
+  }
   const isIdentity = /\.(id|slug)$/.test(path);
   const disabled = path === 'content.id' || (path === 'content.order' && !admin) || (isIdentity && locked.has(`${path.replace(/\.\d+\./g, '.*.')}=${value}`));
   return <div><Field label={field.label} path={path}>{field.type === 'number' ? <input type="number" min={0} disabled={disabled} value={Number(value ?? 0)} onChange={e => change(Number(e.target.value))} /> : <textarea rows={path.endsWith('.id') || path.endsWith('.slug') ? 1 : 3} readOnly={disabled} value={String(value ?? '')} maxLength={20000} onChange={e => change(e.target.value)} />}</Field>{remove}</div>;
@@ -101,6 +110,7 @@ const editorSections = {
     { label: '聯絡與入隊', keys: ['contact'] },
   ],
 } satisfies Record<OrganizationKind, { label: string; keys: string[] }[]>;
+const technicalEditorSections = [...editorSections.department, { label: '高中生參訪', keys: ['highSchoolVisit'] }];
 
 export function OrganizationEditor({ kind }: { kind: OrganizationKind }) {
   const { id: routeId } = useParams();
@@ -123,7 +133,7 @@ export function OrganizationEditor({ kind }: { kind: OrganizationKind }) {
     setDirty(false);
   }, [resource.data, kind, id, setDirty]);
 
-  const sections = editorSections[kind];
+  const sections = kind === 'department' && id === 'technical' ? technicalEditorSections : editorSections[kind];
   const section = sections[sectionIndex] ?? sections[0];
   const fields = op.error instanceof OrganizationValidationError || op.error instanceof AuthError
     ? op.error.fieldErrors
@@ -132,12 +142,12 @@ export function OrganizationEditor({ kind }: { kind: OrganizationKind }) {
   useEffect(() => {
     const firstField = fields?.[0]?.path.split('.')[1];
     if (!firstField) return;
-    const index = editorSections[kind].findIndex(({ keys }) => keys.includes(firstField));
+    const index = sections.findIndex(({ keys }) => keys.includes(firstField));
     if (index !== -1) {
       setSectionIndex(index);
       setPreview(undefined);
     }
-  }, [fields, kind]);
+  }, [fields, sections]);
 
   const row = resource.data?.resource;
   const readonly = row?.workingRevision?.status === 'SUBMITTED';
@@ -267,7 +277,7 @@ export function OrganizationEditor({ kind }: { kind: OrganizationKind }) {
             {readonly && <p className="cms-notice">送審版本已凍結。撤回或退回後可繼續修改。</p>}
 
             {preview ? (
-              <OrganizationPreview key={JSON.stringify(preview)} kind={kind} id={id} content={preview} />
+              <OrganizationPreview key={JSON.stringify(preview)} kind={kind} id={id} content={preview} startAtVisit={section.keys.includes('highSchoolVisit')} />
             ) : (
               <>
                 <nav className="cms-section-tabs" aria-label="編輯區域">
@@ -282,11 +292,20 @@ export function OrganizationEditor({ kind }: { kind: OrganizationKind }) {
                     <h2>{section.label}</h2>
                     {section.keys.map(key => {
                       const field = organizationFields[kind].fields![key];
+                      const value = (content as unknown as Record<string, unknown>)[key];
+                      if (key === 'highSchoolVisit' && !value) {
+                        return <div key={key} className="cms-toolbar">
+                          <span>尚未建立參訪專頁。</span>
+                          {canEdit && !readonly && <button type="button" onClick={() => void op.run(async () => {
+                            updateField(key, await prepareHighSchoolVisit());
+                          })}>帶入首版內容與成品照</button>}
+                        </div>;
+                      }
                       return (
                         <StructuredField
                           key={key}
                           field={field}
-                          value={(content as unknown as Record<string, unknown>)[key]}
+                          value={value}
                           change={next => updateField(key, next)}
                           path={'content.' + key}
                           kind={kind}

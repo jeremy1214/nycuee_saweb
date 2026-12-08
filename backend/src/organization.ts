@@ -7,6 +7,7 @@ import { inputObject, invalid, serializable, versionOf } from './account-utils';
 import { ContentAccess, type ContentScope } from './content-access';
 import { Database } from './database';
 import { MediaService } from './media';
+import { readLegacyDepartment } from './organization-legacy';
 import { organizationEntity, organizationIncludes, organizationStore, type StoredResource, type StoredRevision } from './organization-store';
 export function validateOrganization(kind: OrganizationKind, value: unknown, id: string) {
   try { return parseOrganization(kind, value, id); }
@@ -165,6 +166,18 @@ export class OrganizationService {
   publicEesa() { return this.db.$transaction(async tx => {
     const overview = await organizationStore(tx, 'overview').resources.findUnique({ where: { id: 'overview' }, include: organizationIncludes });
     const departments = await this.publicDepartments(tx);
+    const technical = departments.find(department => department.id === 'technical');
+    if (technical && technical.highSchoolVisit === undefined) {
+      // An older snapshot can lack the field even after the page was intentionally removed.
+      const [history] = await tx.$queryRaw<{ configured: boolean }[]>`
+        SELECT EXISTS (
+          SELECT 1 FROM "DepartmentRevision"
+          WHERE "resourceId" = 'technical' AND "status" = 'PUBLISHED'
+            AND jsonb_exists("content", 'highSchoolVisit')
+        ) AS "configured"
+      `;
+      if (!history.configured) technical.highSchoolVisit = readLegacyDepartment('technical').highSchoolVisit;
+    }
     return { overview: overview?.publishedRevision?.status === 'PUBLISHED' ? overview.publishedRevision.content : null, departments: departments.sort((a,b) => a.order-b.order || a.id.localeCompare(b.id)) };
   }, { isolationLevel: 'RepeatableRead' }); }
   publicTeams() { return this.db.$transaction(async tx => {

@@ -7,6 +7,9 @@ const missing = new Set(['', '/eesa.jpg', '/intro/operations-group-photo.jpg', '
 const paths = new Set();
 function walk(value, team, key = '') {
   if (Array.isArray(value)) value.forEach(v => walk(v, team, key));
+  else if (value && typeof value === 'object' && keys.has(key) && typeof value.src === 'string') {
+    if (!value.missing) walk(value.src, team, key);
+  }
   else if (value && typeof value === 'object') Object.entries(value).forEach(([k,v]) => walk(v, team, k));
   else if (typeof value === 'string' && keys.has(key)) { const path = team && value && !value.startsWith('/') ? `/team/${value}` : value; if (!missing.has(path)) paths.add(path); }
 }

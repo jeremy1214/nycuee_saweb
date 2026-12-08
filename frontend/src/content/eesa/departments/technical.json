@@ -65,5 +65,39 @@
         "學長姐將分享下半學期各必選修課程的教學內容與教授風格，幫助同學在選課時更了解課程特色、找到最適合自己的課。"
       ]
     }
-  ]
+  ],
+  "highSchoolVisit": {
+    "showInHeader": true,
+    "projects": [
+      {
+        "name": "往復式警示燈",
+        "authors": "張量、謝承祐",
+        "photo": {
+          "src": "/intro/high-school-visit/reciprocating-light.png",
+          "alt": "印有 Digital Reciprocating Light 字樣的往復式警示燈電路板"
+        },
+        "videoUrl": ""
+      },
+      {
+        "name": "分貝計",
+        "authors": "吳承桓、濮柏宇",
+        "photo": {
+          "src": "/intro/high-school-visit/sound-level-meter.png",
+          "alt": "有麥克風與一列 LED 的分貝計電路板"
+        },
+        "videoUrl": ""
+      }
+    ],
+    "schedule": [
+      { "label": "電機系主管介紹", "minutes": 60 },
+      { "label": "基本電子元件介紹", "minutes": 30 },
+      { "label": "焊接實做", "minutes": 60 }
+    ],
+    "scheduleNote": "參訪時間可彈性調整。如需增減時間，請和系學會負責人討論。",
+    "feePerPerson": 200,
+    "feedback": "心得內容整理中。",
+    "contactEmail": "nycu.xueshubu@gmail.com",
+    "departmentOffice": "",
+    "photos": []
+  }
 }

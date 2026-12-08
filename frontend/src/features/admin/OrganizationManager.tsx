@@ -9,7 +9,7 @@ import { MediaBrowser } from './MediaManager';
 import { Modal } from '../../shared/components/ui/Modal';
 import { mediaPreview } from './mediaPreview';
 import { OrganizationPreview } from './OrganizationPreview';
-import { prepareHighSchoolVisit } from './highSchoolVisitStarter';
+import technicalDepartment from '../../content/eesa/departments/technical.json';
 const labels = { overview: '系學會總覽', department: '系學會部門', team: '系隊' };
 export function OrganizationManager({ kind }: { kind: 'department' | 'team' }) {
   const { user } = useCms();
@@ -295,10 +295,11 @@ export function OrganizationEditor({ kind }: { kind: OrganizationKind }) {
                       const value = (content as unknown as Record<string, unknown>)[key];
                       if (key === 'highSchoolVisit' && !value) {
                         return <div key={key} className="cms-toolbar">
-                          <span>尚未建立參訪專頁。</span>
-                          {canEdit && !readonly && <button type="button" onClick={() => void op.run(async () => {
-                            updateField(key, await prepareHighSchoolVisit());
-                          })}>帶入首版內容與成品照</button>}
+                          <span>{value === null ? '此版本已停用參訪專頁。' : '可帶入專案提供的首版內容進行編輯。'}</span>
+                          {canEdit && !readonly && <>
+                            <button type="button" onClick={() => updateField(key, structuredClone(technicalDepartment.highSchoolVisit))}>帶入首版內容與成品照</button>
+                            {value === undefined && <button type="button" onClick={() => updateField(key, null)}>停用預設首版</button>}
+                          </>}
                         </div>;
                       }
                       return (

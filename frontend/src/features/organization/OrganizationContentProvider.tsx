@@ -63,11 +63,11 @@ function useSnapshot<T>(read: (signal: AbortSignal) => Promise<T>, empty: T, ena
 export function OrganizationContentProvider({ children }: { children: ReactNode }) {
   const eesa = useSnapshot(loadEesa, emptyEesa);
   const teams = useSnapshot(loadTeams, emptyTeams);
-  const legacyEesa = eesaSource === 'json';
-  const publishedEesa = useSnapshot(loadPublishedEesa, emptyEesa, legacyEesa);
+  const needsPublishedEesa = eesaSource === 'json' && import.meta.env.VITE_ADMIN_SOURCE !== 'mock';
+  const publishedEesa = useSnapshot(loadPublishedEesa, emptyEesa, needsPublishedEesa);
   return (
     <EesaContentContext.Provider value={eesa}>
-      <PublishedEesaContext.Provider value={legacyEesa ? publishedEesa : eesa}>
+      <PublishedEesaContext.Provider value={needsPublishedEesa ? publishedEesa : eesa}>
         <TeamContentContext.Provider value={teams}>{children}</TeamContentContext.Provider>
       </PublishedEesaContext.Provider>
     </EesaContentContext.Provider>

@@ -27,7 +27,7 @@ export interface DepartmentContent {
   extraSidebarItems: { label: string; to?: string }[]; activities: DepartmentActivity[];
   skills?: { mainTitle: string; subTitle: string; items: { title: string; content: string }[] };
   experiences?: DepartmentExperience[];
-  highSchoolVisit?: HighSchoolVisit;
+  highSchoolVisit?: HighSchoolVisit | null;
 }
 export interface ScheduleBlock { type: 'paragraph' | 'subheader' | 'list'; text?: string; items?: string[] }
 export interface TeamContent {
@@ -79,7 +79,7 @@ export const organizationFields: Record<OrganizationKind, ContentField> = {
     activities: array('部門活動', object('活動', { slug: text('活動識別值'), name: text('活動名稱'), image: image('主圖'), detailImages: array('詳細圖片', image('圖片'), true), description: array('介紹段落', text('段落')) })),
     skills: object('學習能力', { mainTitle: text('主標題'), subTitle: text('副標題'), items: array('能力', object('能力', { title: text('標題'), content: text('說明') })) }, true),
     experiences: array('體驗談', object('體驗談', { id: text('識別值'), title: text('標題'), images: array('圖片', image('圖片')), content: array('段落', text('段落')) }), true),
-    highSchoolVisit: highSchoolVisitField,
+    highSchoolVisit: { ...highSchoolVisitField, nullable: true },
   }),
   team: object('系隊', { id: text('識別值'), order, name: text('隊名'), photo: image('隊伍合照'), ballIcon: image('球類圖示', true), aboutImg: image('入隊圖片', true), intro: array('介紹段落', text('段落')), schedule: array('練習時間', object('區塊', { type: { type: 'choice', label: '種類', choices: ['paragraph', 'subheader', 'list'] }, text: text('段落／小標題', { optional: true }), items: array('清單', text('項目'), true) })), activities: array('系隊活動', object('活動', { id: text('識別值'), month: text('月份／時段'), name: text('名稱'), description: text('說明'), image: image('圖片', true) })), contact: object('聯絡與入隊', { intro: text('說明', { nullable: true }), people: array('聯絡人', object('聯絡人', { header: text('標題', { nullable: true }), lines: array('聯絡內容', text('內容')) })), note: text('備註', { nullable: true }) }) }),
 };
@@ -144,8 +144,10 @@ export function parseOrganization(kind: OrganizationKind, value: unknown, id?: s
       unique((d.activities ?? []).map(a => a.slug), 'content.activities');
       unique((d.experiences ?? []).map(e => e.id), 'content.experiences');
       for (const [i, link] of (d.extraSidebarItems ?? []).entries()) if (link.to && !/^\/eesa\/[a-z0-9-]+(?:\/activities(?:\/[a-z0-9-]+)?|\/skills|\/experiences\/[a-z0-9-]+)?$/.test(link.to)) fail(`content.extraSidebarItems.${i}.to`, '請使用既有部門站內路由。');
+      if (d.highSchoolVisit !== undefined && d.id !== 'technical') {
+        fail('content.highSchoolVisit', '高中生參訪僅供學術部維護。');
+      }
       if (d.highSchoolVisit) {
-        if (d.id !== 'technical') fail('content.highSchoolVisit', '高中生參訪僅供學術部維護。');
         const { contactEmail, projects, schedule } = d.highSchoolVisit;
         if (typeof contactEmail === 'string' && contactEmail && !/^[\w.+-]+@[a-z\d-]+(?:\.[a-z\d-]+)+$/i.test(contactEmail)) {
           fail('content.highSchoolVisit.contactEmail', '請填寫有效的電子郵件地址。');

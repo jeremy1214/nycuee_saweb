@@ -21,6 +21,8 @@ docker compose up --build -d
 
 PostgreSQL 資料保存在 `postgres_data` volume，上傳圖片保存在 `media_data`，Caddy 憑證保存在 `caddy_data`。一般 `docker compose down` 會保留資料；加上 `-v` 會移除 volumes 與資料。
 
+高中生參訪首版文案與兩張成品照隨專案提供。更新後執行 `docker compose up --build -d`，即可從本機首頁頁首開啟專頁。既有環境若曾發布參訪設定，前台會依學術部目前的公開版本顯示。只啟動前端時可使用下方的後台示範模式預覽首版。
+
 ## API 健康與部署就緒檢查
 
 匿名 `GET /api/v1/health` 使用既有 Prisma 連線執行唯讀 `SELECT 1`，成功回傳 HTTP `200` 與 `{"status":"ok"}`。資料庫查詢失敗或超過 3 秒回傳 HTTP `503` 與 `{"status":"unavailable"}`，回應皆含 `Cache-Control: no-store`。空活動資料庫也能通過檢查。

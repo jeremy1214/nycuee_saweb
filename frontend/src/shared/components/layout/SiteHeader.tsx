@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { primaryNavigation } from "../../data/navigation";
 import { usePublishedHighSchoolVisit } from "../../../features/organization/OrganizationContentProvider";
+import StarBorder from "../StarBorder/StarBorder";
 import { Brand } from "./Brand";
 import { PageContainer } from "./PageContainer";
 
@@ -41,7 +42,19 @@ export function SiteHeader({ onSearch }: SiteHeaderProps) {
       <PageContainer className="header-inner">
         <Brand />
         <nav className="primary-nav" aria-label="主要導覽">
-          {visit?.showInHeader && <NavLink className="header-visit-link" to="/sh-visiting/">高中生參訪</NavLink>}
+          {visit?.showInHeader && (
+            <StarBorder
+              as={NavLink}
+              to="/sh-visiting/"
+              className="header-visit-link"
+              theme="light"
+              color="#2563eb"
+              trailColor="#60a5fa"
+              borderColor="var(--visit-border-track)"
+            >
+              高中生參訪
+            </StarBorder>
+          )}
           <NavLink to="/" end>首頁</NavLink>
           {primaryNavigation.map((page) => (
             <NavLink key={page.to} to={page.to}>{page.title}</NavLink>

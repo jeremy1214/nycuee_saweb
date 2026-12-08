@@ -32,7 +32,7 @@ export function QuickLinks() {
   const sectionMenus = buildSectionMenus(activityCategories, eesa.data.departments, teams.data.teams, resources);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [showAllTeams, setShowAllTeams] = useState(false);
-  const { current, goTo, handlers } = useCarousel(sectionPages.length, 6500);
+  const { current, goTo, handlers } = useCarousel(sectionPages.length, 5000);
 
 
   return (

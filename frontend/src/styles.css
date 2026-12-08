@@ -73,6 +73,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 
 .primary-nav a:hover::after, .primary-nav button:hover::after, .primary-nav a.active::after { transform: scaleX(1); }
 
+.primary-nav .header-visit-link {
+  align-self: center;
+  padding: 8px 11px;
+  border-radius: var(--radius);
+  background: var(--navy);
+  color: var(--white);
+  font-size: .95rem;
+  font-weight: 700;
+}
+
+.primary-nav .header-visit-link:hover, .primary-nav .header-visit-link[aria-current] { background: var(--navy-tab); }
+.primary-nav .header-visit-link::after { display: none; }
+
 .header-tools { display: flex; align-items: center; gap: 11px; }
 
 .icon-button { width: 38px; height: 38px; border: 0; background: none; color: var(--ink); font-size: 1.45rem; }
@@ -290,6 +303,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 .primary-nav { gap: 18px; }
 
 .primary-nav a, .primary-nav button { font-size: .72rem; }
+
+.primary-nav .header-visit-link { font-size: .85rem; }
 
 .section-heading { align-items: flex-start; }
 

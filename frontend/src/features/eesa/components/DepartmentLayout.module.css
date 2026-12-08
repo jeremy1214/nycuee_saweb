@@ -16,7 +16,8 @@
 
 .bannerImage {
     width: 100%;
-    height: auto;
+    aspect-ratio: 4073 / 530;
+    object-fit: cover;
     display: block;
 }
 

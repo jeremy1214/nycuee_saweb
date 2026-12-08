@@ -22,6 +22,7 @@ export function DepartmentCards() {
                                             src={dept.image}
                                             alt={dept.name}
                                             className={styles.departmentImage}
+                                            zoom={!dept.link}
                                         />
                                     </div>
                                     <h4 style={{ marginTop: '15px', fontWeight: 'bold' }}>{dept.name} ({dept.nameEn})</h4>

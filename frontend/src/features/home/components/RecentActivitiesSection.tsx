@@ -4,7 +4,6 @@ import { useActivityContent, ActivityContentStatus } from "../../activities/data
 import { activityEndDate, compareActivityDates, hasActivityDate, todayInTaiwan } from "../../activities/data/activityDates";
 import { ActivityDate } from "../../activities/components/ActivityDate";
 import { SectionHeading } from "../../../shared/components/index";
-import { ZoomableImage } from "../../../shared/components/ui/ZoomableImage";
 
 export function RecentActivitiesSection() {
   const { activities, status } = useActivityContent();
@@ -27,18 +26,24 @@ export function RecentActivitiesSection() {
           {upcomingActivities.map((activity) => {
             const image = activity.album?.cover ?? activity.detail?.heroImages[0];
             return (
-              <article className="news-card" key={activity.id}>
-                <ZoomableImage
-                  triggerClassName="news-art"
-                  src={sitePath(image?.src ?? "/intro/activities.jpg")}
-                  alt={image?.alt ?? "系上活動紀錄"}
-                  style={{ objectPosition: image?.objectPosition, objectFit: image?.fit }}
-                />
-                <Link className="news-body" to={`/activities/${activity.id}`} aria-label={`${activity.title}，查看活動詳細頁`}>
+              <Link
+                className="news-card"
+                key={activity.id}
+                to={`/activities/${activity.id}`}
+                aria-label={`${activity.title}，查看活動詳細頁`}
+              >
+                <span className="news-art">
+                  <img
+                    src={sitePath(image?.src ?? "/intro/activities.jpg")}
+                    alt={image?.alt ?? "系上活動紀錄"}
+                    style={{ objectPosition: image?.objectPosition, objectFit: image?.fit }}
+                  />
+                </span>
+                <span className="news-body">
                   <ActivityDate className="news-date" activity={activity} />
                   <strong>{activity.categoryId === "other" ? activity.title : activity.category}</strong>
-                </Link>
-              </article>
+                </span>
+              </Link>
             );
           })}
         </div>

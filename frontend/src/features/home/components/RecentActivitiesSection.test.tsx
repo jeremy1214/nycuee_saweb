@@ -1,5 +1,5 @@
 import { render } from "../../../test/render";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import rawOther from "../../../content/activities/events/course-selection.json";
 import { activities } from "../../activities/data/activities";
@@ -72,14 +72,11 @@ describe("latest activity announcements", () => {
     const section = renderSection();
     expect(within(section).getByText("選課大會")).toBeInTheDocument();
     expect(within(section).queryByText("其他活動")).not.toBeInTheDocument();
-    expect(within(section).getByRole("link", { name: /選課大會，查看活動詳細頁/ }))
-      .toHaveAttribute("href", "/activities/course-selection");
-    expect(within(section).getByRole("img")).toHaveStyle({ objectFit: "contain" });
+    const cardLink = within(section).getByRole("link", { name: /選課大會，查看活動詳細頁/ });
+    expect(cardLink).toHaveAttribute("href", "/activities/course-selection");
+    expect(within(cardLink).getByRole("img")).toHaveStyle({ objectFit: "contain" });
     expect(within(section).getAllByRole("link", { name: /查看活動詳細頁/ })).toHaveLength(1);
-
-    fireEvent.click(within(section).getByRole("button", { name: /放大照片/ }));
-    expect(within(screen.getByRole("dialog", { name: "圖片預覽" })).getByRole("img"))
-      .toHaveAttribute("src", within(section).getByRole("img").getAttribute("src"));
+    expect(within(section).queryByRole("button", { name: /放大照片/ })).not.toBeInTheDocument();
   });
 
   it("shows the empty state when every activity is undated or past", () => {

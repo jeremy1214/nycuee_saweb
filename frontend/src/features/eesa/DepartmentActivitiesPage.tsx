@@ -45,6 +45,7 @@ export default function DepartmentActivitiesPage() {
                                             src={activity.image}
                                             alt={activity.name}
                                             className={styles.activityCardImage}
+                                            zoom={false}
                                         />
                                     </div>
                                     <div className={styles.cardDivider}></div>
